@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Trispace:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"><style>body{margin:0;background:#08080a;font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#F5F5F5}a:hover{color:#fff}*{scrollbar-width:thin;scrollbar-color:#232326 transparent}::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-thumb{background:#232326}@keyframes mono-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}@keyframes mono-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}input,textarea,button{font-family:inherit}</style></helmet>
+
+<div style="min-height:100vh;background:#08080a;color:#F5F5F5">
+
+  <div style="border-bottom:1px solid #232326;display:flex;align-items:stretch;height:52px;white-space:nowrap;overflow-x:auto">
+    <div style="display:flex;align-items:center;gap:11px;padding:0 20px;border-right:1px solid #232326">
+      <span style="width:16px;height:16px;border:1px solid #F5F5F5;border-radius:1px;display:flex;align-items:center;justify-content:center"><span style="width:3px;height:7px;background:#F5F5F5;border-radius:2px 2px 0 0"></span></span>
+      <span style="font:600 12px/1 Trispace,ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase">MONOLITH</span>
+    </div>
+    <div style="display:flex;align-items:center;padding:0 18px;border-right:1px solid #232326;font:500 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Прототип · v2</div>
+    <div style="display:flex;align-items:center;padding:0 18px;border-right:1px solid #232326;font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73">FLUTTER 3.3x · ANDROID 8+</div>
+    <div style="flex:1"></div>
+    <div style="display:flex;align-items:center;padding:0 20px;border-left:1px solid #232326;font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73">10 ЭКРАНОВ</div>
+  </div>
+
+  <div style="display:flex;align-items:stretch;min-height:calc(100vh - 52px);overflow-x:auto">
+
+    <div style="width:236px;flex:none;border-right:1px solid #232326;padding:0 0 40px">
+      <div style="padding:20px 18px 12px;font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase;white-space:nowrap">Экраны</div>
+      <div>
+        <sc-for list="{{ jumps }}" as="j" hint-placeholder-count="10">
+          <button onClick="{{ j.go }}" style="width:100%;text-align:left;display:flex;align-items:center;gap:12px;background:{{ j.bg }};border:0;border-top:1px solid #17171a;border-left:2px solid {{ j.mark }};padding:12px 18px;cursor:pointer" style-hover="background:#101013">
+            <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ j.n }}</span>
+            <span style="flex:1;font:500 11px/1 Trispace,ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:{{ j.fg }}">{{ j.label }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="padding:26px 18px 12px;font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase;white-space:nowrap">Токены</div>
+      <div style="border-top:1px solid #17171a">
+        <sc-for list="{{ swatches }}" as="s" hint-placeholder-count="9">
+          <div style="display:flex;align-items:center;gap:11px;padding:9px 18px;border-bottom:1px solid #17171a">
+            <span style="width:12px;height:12px;flex:none;background:{{ s.hex }};border:1px solid #232326"></span>
+            <span style="flex:1;font:400 10px/1 'JetBrains Mono',monospace">{{ s.name }}</span>
+            <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ s.hex }}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="flex:1;min-width:488px;display:flex;align-items:flex-start;justify-content:center;padding:44px 30px 60px">
+
+    <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" dark="1" hint-size="428px,908px" style="flex:none;width:428px;min-width:428px">
+      <div style="height:100%;display:flex;flex-direction:column;background:#000;font-family:Inter,system-ui,sans-serif;position:relative;overflow:hidden">
+
+        <!-- ══ 01 БЛОКИРОВКА ══ -->
+        <sc-if value="{{ isLock }}" hint-placeholder-val="{{ true }}">
+          <div style="flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden">
+            <pre aria-hidden="true" style="position:absolute;inset:-6% -24% auto -24%;margin:0;font:400 9px/10px 'JetBrains Mono',monospace;color:#17171a;white-space:pre;pointer-events:none;user-select:none">   ? ? / ? ? ? ? ? ? ? ? ? ? ? ? / ? ? ? ? ? ? ? ?
+  ? ? ? ? ? / ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? / ? ? ?
+ / ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?
+? ? ? ? ? ? ? / ? ? ? ? ? ? ? ? ? ? / ? ? ? ? ? ? ? ?
+ ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? / ?
+  ? ? ? / ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?
+   ? ? ? ? ? ? ? ? ? / ? ? ? ? ? ? ? ? ? ? ? ? ? ?
+    ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? / ? ? ? ? ? ? ?
+     ? / ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ?</pre>
+
+            <div style="flex:none;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #232326;position:relative">
+              <span style="font:500 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase">[ 01 / 10 ] Блокировка</span>
+              <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">v1.0.0</span>
+            </div>
+
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 20px;position:relative">
+              <div style="display:flex;align-items:center;gap:16px;padding-bottom:30px">
+                <div style="width:48px;height:48px;flex:none;border:1px solid #F5F5F5;border-radius:2px;display:flex;align-items:center;justify-content:center">
+                  <div style="width:7px;height:19px;background:#F5F5F5;border-radius:4px 4px 0 0"></div>
+                </div>
+                <div>
+                  <div style="font:600 17px/1 Trispace,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase">MONOLITH</div>
+                  <div style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73;margin-top:9px">relsev@monolith.app</div>
+                </div>
+              </div>
+
+              <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden;animation:{{ shakeAnim }}">
+                <div style="height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #232326;background:#000">
+                  <span style="font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Мастер-пароль</span>
+                  <span style="font:400 9px/1 'JetBrains Mono',monospace;color:{{ attemptsColor }}">ПОПЫТОК: {{ attempts }}</span>
+                </div>
+                <input type="password" value="{{ pw }}" onChange="{{ setPw }}" placeholder="••••••••••••" style="width:100%;box-sizing:border-box;background:transparent;border:0;padding:17px 14px;color:#F5F5F5;font:400 16px 'JetBrains Mono',monospace;letter-spacing:.1em;outline:none" />
+                <sc-if value="{{ lockError }}" hint-placeholder-val="{{ false }}">
+                  <div style="border-top:1px solid #232326;padding:11px 14px;font:400 11px/1.4 Inter,sans-serif;color:#E5484D;background:#120c0d">Неверный мастер-пароль</div>
+                </sc-if>
+              </div>
+
+              <div style="display:flex;gap:1px;margin-top:12px">
+                <button onClick="{{ unlock }}" style="flex:1;background:#F5F5F5;color:#000;border:0;border-radius:2px;padding:16px;font:600 11px/1 Trispace,ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px" style-hover="background:#fff">Разблокировать <span style="font:400 12px 'JetBrains Mono',monospace">&#8599;</span></button>
+                <button onClick="{{ unlockBio }}" style="flex:none;width:54px;background:transparent;color:#F5F5F5;border:1px solid #232326;border-radius:2px;cursor:pointer;display:flex;align-items:center;justify-content:center" style-hover="border-color:#4a4a50">
+                  <span style="width:15px;height:19px;border:1px solid #F5F5F5;border-radius:8px 8px 2px 2px;display:block"></span>
+                </button>
+              </div>
+
+              <div style="border:1px solid #232326;border-radius:2px;margin-top:26px">
+                <div style="height:32px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid #232326;font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Демо-доступ</div>
+                <div style="display:flex;align-items:center;gap:12px;padding:11px 12px;border-bottom:1px solid #17171a"><span style="font:500 13px/1 'JetBrains Mono',monospace;width:44px">1234</span><span style="font:400 11px/1 Inter,sans-serif;color:#6E6E73">основное хранилище</span></div>
+                <div style="display:flex;align-items:center;gap:12px;padding:11px 12px"><span style="font:500 13px/1 'JetBrains Mono',monospace;width:44px">0000</span><span style="font:400 11px/1 Inter,sans-serif;color:#6E6E73">тревожный пароль</span></div>
+              </div>
+            </div>
+
+            <div style="flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-top:1px solid #232326;font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">
+              <span>ARGON2ID · m=64MB · t=3 · p=2</span>
+              <a href="#" onClick="{{ goOnboard }}" style="color:#F5F5F5;text-decoration:none">ПЕРВЫЙ ВХОД &#8594;</a>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- ══ 00 ОНБОРДИНГ ══ -->
+        <sc-if value="{{ isOnboard }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+            <div style="flex:none;height:52px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid #232326">
+              <button onClick="{{ back }}" style="background:transparent;border:0;color:#6E6E73;font:400 15px 'JetBrains Mono',monospace;cursor:pointer;padding:0" style-hover="color:#F5F5F5">&#8592;</button>
+              <span style="flex:1;font:500 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase">[ 00 / 10 ] Регистрация</span>
+              <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#F5F5F5">{{ obStep }} / 04</span>
+            </div>
+            <div style="flex:none;display:flex;border-bottom:1px solid #232326">
+              <sc-for list="{{ obBars }}" as="b" hint-placeholder-count="4">
+                <div style="flex:1;padding:10px 0 9px;border-left:1px solid {{ b.bl }};text-align:center;background:{{ b.bg }};font:500 8px/1 Trispace,monospace;letter-spacing:.12em;color:{{ b.fg }};text-transform:uppercase">{{ b.label }}</div>
+              </sc-for>
+            </div>
+
+            <div style="flex:1;overflow:auto">
+              <sc-if value="{{ ob0 }}" hint-placeholder-val="{{ true }}">
+                <div style="animation:mono-in .18s ease-out">
+                  <div style="padding:26px 20px 20px;border-bottom:1px solid #232326">
+                    <div style="font:600 19px/1.25 Trispace,ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase">Ваш email</div>
+                    <div style="font:400 12px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:11px">Email работает солью для Argon2id — вход на новом устройстве не требует запроса к серверу.</div>
+                  </div>
+                  <div style="padding:20px">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:34px;display:flex;align-items:center;padding:0 14px;border-bottom:1px solid #232326;background:#000;font:600 9px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Email</div>
+                      <input value="relsev@monolith.app" style="width:100%;box-sizing:border-box;background:transparent;border:0;padding:15px 14px;color:#F5F5F5;font:400 14px 'JetBrains Mono',monospace;outline:none" />
+                    </div>
+                    <button onClick="{{ obNext }}" style="width:100%;margin-top:14px;background:#F5F5F5;color:#000;border:0;border-radius:2px;padding:16px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Далее &#8599;</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ ob1 }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .18s ease-out">
+                  <div style="padding:26px 20px 20px;border-bottom:1px solid #232326">
+                    <div style="font:600 19px/1.25 Trispace,ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase">Мастер-пароль</div>
+                    <div style="font:400 12px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:11px">Единственный пароль, который нужно помнить. Сервер его не видит и восстановить не может.</div>
+                  </div>
+                  <div style="padding:20px">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #232326;background:#000">
+                        <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Пароль</span>
+                        <span style="font:400 9px/1 'JetBrains Mono',monospace;color:{{ obStrengthColor }}">{{ obEntropyText }}</span>
+                      </div>
+                      <input type="password" value="{{ obPw }}" onChange="{{ setObPw }}" placeholder="введите мастер-пароль" style="width:100%;box-sizing:border-box;background:transparent;border:0;padding:15px 14px;color:#F5F5F5;font:400 15px 'JetBrains Mono',monospace;letter-spacing:.08em;outline:none" />
+                      <div style="display:flex;gap:2px;padding:0 14px 14px">
+                        <sc-for list="{{ obStrengthBars }}" as="s" hint-placeholder-count="4"><div style="flex:1;height:3px;background:{{ s.bg }}"></div></sc-for>
+                      </div>
+                    </div>
+                    <div style="border:1px solid #232326;border-radius:2px;margin-top:14px">
+                      <div style="height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-bottom:1px solid #232326;font:600 9px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase"><span>Требования</span><span style="font-family:'JetBrains Mono',monospace;letter-spacing:0;color:{{ obStrengthColor }}">{{ obStrengthLabel }}</span></div>
+                      <sc-for list="{{ obReqs }}" as="r" hint-placeholder-count="4">
+                        <div style="display:flex;align-items:center;gap:11px;padding:11px 12px;border-bottom:1px solid {{ r.bb }}">
+                          <span style="font:400 10px/1 'JetBrains Mono',monospace;color:{{ r.color }};width:10px;flex:none">{{ r.mark }}</span>
+                          <span style="font:400 11px/1.3 Inter,sans-serif;color:{{ r.color }}">{{ r.text }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <button onClick="{{ obNext }}" style="width:100%;margin-top:14px;background:{{ obBtnBg }};color:{{ obBtnFg }};border:0;border-radius:2px;padding:16px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Создать хранилище &#8599;</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ ob2 }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .18s ease-out">
+                  <div style="padding:26px 20px 20px;border-bottom:1px solid #232326">
+                    <div style="display:inline-flex;align-items:center;gap:7px;border:1px solid #3a2a12;background:#151007;border-radius:2px;padding:5px 8px"><span style="width:4px;height:4px;background:#F5A524;border-radius:50%"></span><span style="font:500 8px/1 Trispace,monospace;letter-spacing:.16em;color:#F5A524;text-transform:uppercase">Показывается один раз</span></div>
+                    <div style="font:600 19px/1.25 Trispace,ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;margin-top:14px">Ключ восстановления</div>
+                    <div style="font:400 12px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:11px">128 бит случайности. Единственный способ вернуть доступ, если мастер-пароль забыт.</div>
+                  </div>
+                  <div style="padding:20px">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid #232326;background:#000"><span style="font:600 9px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Recovery key</span><span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">BASE32 · CROCKFORD</span></div>
+                      <div style="padding:20px 14px;text-align:center;font:700 16px/1.9 'JetBrains Mono',monospace;letter-spacing:.08em">MNLT-4K7Q<br />-8XR2-9MTB<br />-5VDW-3HNJ</div>
+                      <div style="display:flex;border-top:1px solid #232326">
+                        <button onClick="{{ toastCopy }}" style="flex:1;background:transparent;color:#F5F5F5;border:0;padding:13px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Скопировать</button>
+                        <button onClick="{{ toastPdf }}" style="flex:1;background:transparent;color:#F5F5F5;border:0;border-left:1px solid #232326;padding:13px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Сохранить PDF</button>
+                      </div>
+                    </div>
+                    <div onClick="{{ toggleRecovery }}" style="display:flex;align-items:flex-start;gap:12px;margin-top:14px;cursor:pointer;padding:14px;border:1px solid {{ recBorder }};border-radius:2px;background:{{ recPanelBg }}">
+                      <div style="width:15px;height:15px;flex:none;border:1px solid {{ recBorder }};border-radius:1px;background:{{ recBg }};color:#000;font:700 10px/13px 'JetBrains Mono',monospace;text-align:center">{{ recMark }}</div>
+                      <div style="font:400 11px/1.5 Inter,sans-serif">Я сохранил ключ в надёжном месте и понимаю, что без него данные не восстановить</div>
+                    </div>
+                    <button onClick="{{ obNext }}" style="width:100%;margin-top:14px;background:{{ recBtnBg }};color:{{ recBtnFg }};border:0;border-radius:2px;padding:16px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Продолжить &#8599;</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{ ob3 }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .18s ease-out">
+                  <div style="padding:26px 20px 20px;border-bottom:1px solid #232326">
+                    <div style="font:600 19px/1.25 Trispace,ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase">Биометрия</div>
+                    <div style="font:400 12px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:11px">Разблокировка отпечатком вместо ввода мастер-пароля. Ключ остаётся в Keystore устройства.</div>
+                  </div>
+                  <div style="padding:20px">
+                    <div style="border:1px solid #232326;border-radius:2px;height:172px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#0A0A0B">
+                      <pre aria-hidden="true" style="position:absolute;inset:0;margin:0;font:400 9px/11px 'JetBrains Mono',monospace;color:#1b1b1f;text-align:center;user-select:none">
+   · · · · · · · · · · · · · ·
+  · · ▒ ▒ ▒ ▒ ▒ ▒ ▒ ▒ ▒ ▒ · ·
+ · ▒ ▒ ░ ░ ░ ░ ░ ░ ░ ░ ▒ ▒ ·
+· ▒ ░ ░ · · · · · · ░ ░ ▒ ·
+ · ▒ ░ · · · · · · · ░ ▒ ·
+  · ▒ ░ ░ · · · · ░ ░ ▒ ·
+   · · ▒ ▒ ░ ░ ░ ▒ ▒ · ·</pre>
+                      <div style="width:40px;height:52px;border:1px solid #F5F5F5;border-radius:20px 20px 3px 3px;position:relative;z-index:1"></div>
+                    </div>
+                    <button onClick="{{ finishOnboard }}" style="width:100%;margin-top:14px;background:#F5F5F5;color:#000;border:0;border-radius:2px;padding:16px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Включить и войти &#8599;</button>
+                    <button onClick="{{ finishOnboard }}" style="width:100%;margin-top:8px;background:transparent;color:#6E6E73;border:1px solid #232326;border-radius:2px;padding:15px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="color:#F5F5F5;border-color:#4a4a50">Пропустить</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+
+        <!-- ══ ПРИЛОЖЕНИЕ ══ -->
+        <sc-if value="{{ inApp }}" hint-placeholder-val="{{ false }}">
+          <div style="flex:1;display:flex;flex-direction:column;min-height:0">
+
+            <!-- APP BAR -->
+            <div style="flex:none;height:52px;display:flex;align-items:center;gap:12px;padding:0 16px 0 20px;border-bottom:1px solid #232326;background:#000;z-index:8">
+              <sc-if value="{{ showBack }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ back }}" style="background:transparent;border:0;color:#6E6E73;font:400 15px 'JetBrains Mono',monospace;cursor:pointer;padding:0" style-hover="color:#F5F5F5">&#8592;</button>
+              </sc-if>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 8px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase">{{ barIndex }}</span>
+                <span style="font:600 12px/1 Trispace,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ barTitle }}</span>
+              </div>
+              <sc-if value="{{ barActionShow }}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{ barAction }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:2px;color:#F5F5F5;font:500 9px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;padding:8px 10px;cursor:pointer" style-hover="border-color:#4a4a50">{{ barActionLabel }}</button>
+              </sc-if>
+            </div>
+
+            <div style="flex:1;overflow:auto;min-height:0">
+
+              <!-- 02 ХРАНИЛИЩЕ -->
+              <sc-if value="{{ isVault }}" hint-placeholder-val="{{ true }}">
+                <div>
+                  <div style="display:flex;border-bottom:1px solid #232326">
+                    <div style="flex:1;padding:13px 14px;border-right:1px solid #232326">
+                      <div style="font:500 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Записей</div>
+                      <div style="font:500 15px/1 'JetBrains Mono',monospace;margin-top:9px">{{ visibleCount }}</div>
+                    </div>
+                    <div style="flex:1.4;padding:13px 14px;display:flex;flex-direction:column;justify-content:space-between">
+                      <div style="font:500 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Синхронизация</div>
+                      <div style="display:flex;align-items:center;gap:8px;margin-top:9px"><span style="width:5px;height:5px;flex:none;border-radius:50%;background:{{ syncColor }}"></span><span style="font:400 10px/1 'JetBrains Mono',monospace;color:{{ syncColor }}">{{ syncText }}</span></div>
+                    </div>
+                  </div>
+
+                  <div style="position:sticky;top:0;background:#000;z-index:6;border-bottom:1px solid #232326">
+                    <div style="display:flex;align-items:stretch;border-bottom:1px solid #17171a">
+                      <input value="{{ q }}" onChange="{{ setQ }}" placeholder="Поиск: название, логин, сайт, тег" style="flex:1;min-width:0;background:transparent;border:0;padding:14px 14px;color:#F5F5F5;font:400 13px Inter,sans-serif;outline:none" />
+                      <button onClick="{{ toggleSort }}" style="flex:none;width:46px;background:{{ sortBg }};border:0;border-left:1px solid #17171a;color:#F5F5F5;font:400 14px 'JetBrains Mono',monospace;cursor:pointer" style-hover="background:#121214">&#8645;</button>
+                    </div>
+                    <sc-if value="{{ sortOpen }}" hint-placeholder-val="{{ false }}">
+                      <div style="border-bottom:1px solid #17171a;background:#0A0A0B">
+                        <div style="height:30px;display:flex;align-items:center;padding:0 14px;font:600 9px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Сортировка</div>
+                        <sc-for list="{{ sortOpts }}" as="s" hint-placeholder-count="5">
+                          <div onClick="{{ s.pick }}" style="display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-top:1px solid #17171a;font:400 12px/1 Inter,sans-serif;color:{{ s.color }};cursor:pointer" style-hover="background:#121214">{{ s.label }}<span style="font:400 9px/1 'JetBrains Mono',monospace">{{ s.mark }}</span></div>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                    <div style="display:flex;align-items:stretch">
+                      <div style="flex:none;display:flex;align-items:center;padding:0 12px;border-right:1px solid #17171a;font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Фильтр</div>
+                      <div style="flex:1;min-width:0;display:flex;gap:0;overflow-x:auto">
+                        <sc-for list="{{ chips }}" as="c" hint-placeholder-count="9">
+                          <button onClick="{{ c.toggle }}" style="flex:none;background:{{ c.bg }};color:{{ c.fg }};border:0;border-right:1px solid #17171a;padding:10px 12px;font:500 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;white-space:nowrap">{{ c.label }}</button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </div>
+
+                  <sc-if value="{{ hasResults }}" hint-placeholder-val="{{ true }}">
+                    <div>
+                      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+                        <div>
+                          <div style="display:flex;align-items:center;gap:10px;padding:9px 14px;background:#0A0A0B;border-bottom:1px solid #17171a">
+                            <span style="font:600 8px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase">{{ g.name }}</span>
+                            <span style="flex:1;height:1px;background:#17171a"></span>
+                            <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ g.count }}</span>
+                          </div>
+                          <sc-for list="{{ g.rows }}" as="it" hint-placeholder-count="4">
+                            <div onClick="{{ it.open }}" style="display:flex;align-items:center;gap:13px;padding:12px 14px;border-bottom:1px solid #17171a;cursor:pointer" style-hover="background:#0A0A0B">
+                              <div style="width:30px;height:30px;flex:none;border:1px solid #232326;border-radius:2px;display:flex;align-items:center;justify-content:center;font:500 11px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ it.glyph }}</div>
+                              <div style="flex:1;min-width:0">
+                                <div style="display:flex;align-items:center;gap:7px">
+                                  <span style="font:500 13px/1.2 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.title }}</span>
+                                  <sc-if value="{{ it.fav }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">&#9733;</span></sc-if>
+                                  <sc-if value="{{ it.totp }}" hint-placeholder-val="{{ false }}"><span style="flex:none;font:500 7px/1 Trispace,monospace;letter-spacing:.1em;color:#6E6E73;border:1px solid #232326;border-radius:1px;padding:2px 3px">2FA</span></sc-if>
+                                </div>
+                                <div style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ it.sub }}</div>
+                              </div>
+                              <div style="flex:none;width:52px;display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                                <div style="width:100%;height:2px;background:#232326;position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:{{ it.barW }};background:{{ it.color }}"></div></div>
+                                <div style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73;white-space:nowrap">{{ it.ago }}</div>
+                              </div>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </sc-for>
+                      <div style="padding:20px 14px 30px;font:400 9px/1 'JetBrains Mono',monospace;color:#3a3a40;text-align:center">— КОНЕЦ СПИСКА —</div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:64px 30px;text-align:center">
+                      <div style="font:400 22px/1 'JetBrains Mono',monospace;color:#232326">[ ]</div>
+                      <div style="font:600 12px/1.3 Trispace,ui-monospace,monospace;letter-spacing:.12em;text-transform:uppercase;margin-top:18px">{{ emptyTitle }}</div>
+                      <div style="font:400 11px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:10px">{{ emptySub }}</div>
+                      <button onClick="{{ resetFilters }}" style="margin-top:20px;background:transparent;color:#F5F5F5;border:1px solid #232326;border-radius:2px;padding:11px 15px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="border-color:#4a4a50">Сбросить фильтры</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- 03 ДЕТАЛИ -->
+              <sc-if value="{{ isDetail }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .16s ease-out">
+                  <div style="display:flex;align-items:center;gap:14px;padding:18px 14px;border-bottom:1px solid #232326">
+                    <div style="width:44px;height:44px;flex:none;border:1px solid #232326;border-radius:2px;display:flex;align-items:center;justify-content:center;font:500 15px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ selGlyph }}</div>
+                    <div style="flex:1;min-width:0">
+                      <div style="font:600 17px/1.2 Trispace,ui-monospace,monospace;letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ selTitle }}</div>
+                      <div style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73;margin-top:8px">{{ selUrl }}</div>
+                    </div>
+                    <span style="flex:none;font:500 8px/1 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase;border:1px solid #232326;border-radius:1px;padding:5px 6px">{{ selTypeLabel }}</span>
+                  </div>
+
+                  <sc-if value="{{ selHasTotp }}" hint-placeholder-val="{{ false }}">
+                    <div onClick="{{ toastCopy }}" style="display:flex;align-items:center;gap:16px;padding:16px 14px;border-bottom:1px solid #232326;cursor:pointer;background:#0A0A0B" style-hover="background:#101013">
+                      <svg viewBox="0 0 40 40" style="width:40px;height:40px;flex:none;transform:rotate(-90deg)"><circle cx="20" cy="20" r="17" fill="none" stroke="#232326" stroke-width="2"></circle><circle cx="20" cy="20" r="17" fill="none" stroke="{{ totpColor }}" stroke-width="2" stroke-dasharray="106.8" stroke-dashoffset="{{ totpOffset }}"></circle></svg>
+                      <div style="flex:1">
+                        <div style="font:600 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Код 2FA · TOTP</div>
+                        <div style="font:700 24px/1 'JetBrains Mono',monospace;letter-spacing:.12em;margin-top:9px;font-variant-numeric:tabular-nums">{{ totpCode }}</div>
+                      </div>
+                      <div style="font:400 11px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ totpLeft }}с</div>
+                    </div>
+                  </sc-if>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 01 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Поля</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ selFields }}" as="f" hint-placeholder-count="4">
+                        <div style="display:flex;align-items:center;gap:12px;padding:12px 13px;border-bottom:1px solid {{ f.bb }}">
+                          <span style="width:74px;flex:none;font:500 8px/1.3 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase">{{ f.label }}</span>
+                          <span style="flex:1;min-width:0;font:400 13px/1.4 {{ f.font }};word-break:break-word;letter-spacing:{{ f.ls }}">{{ f.value }}</span>
+                          <sc-if value="{{ f.secret }}" hint-placeholder-val="{{ false }}">
+                            <button onClick="{{ togglePwReveal }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:1px;color:#6E6E73;font:500 8px/1 Trispace,monospace;letter-spacing:.1em;text-transform:uppercase;padding:6px 7px;cursor:pointer" style-hover="color:#F5F5F5;border-color:#4a4a50">{{ revealLabel }}</button>
+                          </sc-if>
+                          <button onClick="{{ toastCopy }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:1px;color:#6E6E73;font:400 11px 'JetBrains Mono',monospace;padding:5px 7px;cursor:pointer" style-hover="color:#F5F5F5;border-color:#4a4a50">&#10697;</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 02 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Стойкость</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                      <span style="font:400 9px/1 'JetBrains Mono',monospace;color:{{ selColor }}">{{ selScore }}/100</span>
+                    </div>
+                    <div style="border:1px solid #232326;border-radius:2px;padding:14px 13px">
+                      <div style="display:flex;align-items:center;gap:12px">
+                        <div style="flex:1;height:3px;background:#232326;position:relative"><div style="position:absolute;inset:0 auto 0 0;width:{{ selBarW }};background:{{ selColor }}"></div></div>
+                        <span style="font:500 9px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;color:{{ selColor }}">{{ selStrengthLabel }}</span>
+                      </div>
+                      <div style="font:400 10px/1.6 'JetBrains Mono',monospace;color:#6E6E73;margin-top:11px">{{ selStrengthNote }}</div>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 03 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Теги</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px">
+                      <sc-for list="{{ selTags }}" as="t" hint-placeholder-count="2"><span style="border:1px solid #232326;border-radius:1px;padding:7px 9px;font:400 10px/1 'JetBrains Mono',monospace">#{{ t }}</span></sc-for>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 04 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">История паролей</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ selHistory }}" as="h" hint-placeholder-count="3">
+                        <div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border-bottom:1px solid {{ h.bb }}">
+                          <span style="flex:1;font:400 12px/1 'JetBrains Mono',monospace;letter-spacing:.1em">••••••••••</span>
+                          <span style="flex:none;font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ h.date }}</span>
+                          <span style="flex:none;font:500 7px/1 Trispace,monospace;letter-spacing:.1em;color:#6E6E73;border:1px solid #232326;border-radius:1px;padding:3px 4px">{{ h.reason }}</span>
+                          <button onClick="{{ toastRestore }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:1px;color:#6E6E73;font:400 11px 'JetBrains Mono',monospace;padding:4px 7px;cursor:pointer" style-hover="color:#F5F5F5;border-color:#4a4a50">&#8617;</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+
+                  <div style="padding:22px 14px 30px">
+                    <button onClick="{{ openEditor }}" style="width:100%;background:#F5F5F5;color:#000;border:0;border-radius:2px;padding:15px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Изменить запись &#8599;</button>
+                    <div style="display:flex;margin-top:8px;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <button onClick="{{ toastShare }}" style="flex:1;background:transparent;color:#F5F5F5;border:0;padding:14px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Поделиться</button>
+                      <button onClick="{{ deleteSel }}" style="flex:1;background:transparent;color:#E5484D;border:0;border-left:1px solid #232326;padding:14px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#120c0d">В корзину</button>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 04 РЕДАКТОР -->
+              <sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .16s ease-out">
+                  <div style="padding:18px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 01 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Тип записи</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="display:flex;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ typeOpts }}" as="t" hint-placeholder-count="4">
+                        <button onClick="{{ t.pick }}" style="flex:1;background:{{ t.bg }};color:{{ t.fg }};border:0;border-left:1px solid {{ t.bl }};padding:12px 3px;font:500 9px/1 Trispace,monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer">{{ t.label }}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 02 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Основное</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid {{ edTitleBorder }};border-radius:2px;overflow:hidden">
+                      <div style="display:flex;align-items:center;border-bottom:1px solid #232326">
+                        <span style="width:82px;flex:none;padding:0 13px;font:500 8px/1.3 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase">Название *</span>
+                        <input value="{{ edTitle }}" onChange="{{ setEdTitle }}" placeholder="напр. GitHub" style="flex:1;min-width:0;background:transparent;border:0;border-left:1px solid #232326;padding:14px 13px;color:#F5F5F5;font:400 13px Inter,sans-serif;outline:none" />
+                      </div>
+                      <div style="display:flex;align-items:center;border-bottom:1px solid #232326">
+                        <span style="width:82px;flex:none;padding:0 13px;font:500 8px/1.3 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase">Логин</span>
+                        <input value="{{ edUser }}" onChange="{{ setEdUser }}" style="flex:1;min-width:0;background:transparent;border:0;border-left:1px solid #232326;padding:14px 13px;color:#F5F5F5;font:400 13px 'JetBrains Mono',monospace;outline:none" />
+                      </div>
+                      <div style="display:flex;align-items:center">
+                        <span style="width:82px;flex:none;padding:0 13px;font:500 8px/1.3 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase">Сайт</span>
+                        <input value="{{ edUrl }}" onChange="{{ setEdUrl }}" placeholder="example.com" style="flex:1;min-width:0;background:transparent;border:0;border-left:1px solid #232326;padding:14px 13px;color:#F5F5F5;font:400 13px 'JetBrains Mono',monospace;outline:none" />
+                      </div>
+                    </div>
+                    <sc-if value="{{ edTitleError }}" hint-placeholder-val="{{ false }}">
+                      <div style="border:1px solid #2c1c1e;border-top:0;background:#120c0d;padding:10px 13px;font:400 11px/1.4 Inter,sans-serif;color:#E5484D">Название обязательно</div>
+                    </sc-if>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 03 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Пароль</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                      <button onClick="{{ toggleInlineGen }}" style="background:transparent;border:0;color:#F5F5F5;font:500 9px/1 Trispace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:0">{{ inlineGenLabel }}</button>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <input value="{{ edPw }}" onChange="{{ setEdPw }}" style="width:100%;box-sizing:border-box;background:transparent;border:0;padding:15px 13px;color:#F5F5F5;font:400 14px 'JetBrains Mono',monospace;outline:none;letter-spacing:.04em" />
+                      <div style="display:flex;gap:2px;padding:0 13px 13px">
+                        <sc-for list="{{ edStrengthBars }}" as="b" hint-placeholder-count="4"><div style="flex:1;height:3px;background:{{ b.bg }}"></div></sc-for>
+                      </div>
+                      <sc-if value="{{ inlineGen }}" hint-placeholder-val="{{ false }}">
+                        <div style="border-top:1px solid #232326">
+                          <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid #17171a">
+                            <span style="font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Длина</span>
+                            <span style="font:500 11px/1 'JetBrains Mono',monospace">{{ genLen }}</span>
+                          </div>
+                          <div style="padding:12px 13px;border-bottom:1px solid #17171a">
+                            <input type="range" min="8" max="64" value="{{ genLen }}" onChange="{{ setGenLen }}" style="width:100%;accent-color:#F5F5F5" />
+                          </div>
+                          <button onClick="{{ regenInto }}" style="width:100%;background:transparent;color:#F5F5F5;border:0;padding:13px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Сгенерировать и подставить</button>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 04 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Организация</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:30px;display:flex;align-items:center;padding:0 13px;border-bottom:1px solid #17171a;background:#0A0A0B;font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Папка</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;padding:12px 13px;border-bottom:1px solid #17171a">
+                        <sc-for list="{{ folderOpts }}" as="f" hint-placeholder-count="6">
+                          <button onClick="{{ f.pick }}" style="background:{{ f.bg }};color:{{ f.fg }};border:1px solid {{ f.bd }};border-radius:1px;padding:8px 10px;font:400 11px/1 Inter,sans-serif;cursor:pointer">{{ f.label }}</button>
+                        </sc-for>
+                      </div>
+                      <div style="height:30px;display:flex;align-items:center;padding:0 13px;border-bottom:1px solid #17171a;background:#0A0A0B;font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Теги</div>
+                      <div style="display:flex;flex-wrap:wrap;gap:6px;padding:12px 13px">
+                        <sc-for list="{{ tagOpts }}" as="t" hint-placeholder-count="9">
+                          <button onClick="{{ t.pick }}" style="background:{{ t.bg }};color:{{ t.fg }};border:1px solid {{ t.bd }};border-radius:1px;padding:8px 10px;font:400 10px/1 'JetBrains Mono',monospace;cursor:pointer">#{{ t.label }}</button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 05 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Дополнительно</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:30px;display:flex;align-items:center;padding:0 13px;border-bottom:1px solid #232326;background:#000;font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Заметка</div>
+                      <textarea onChange="{{ setEdNote }}" value="{{ edNote }}" rows="3" style="width:100%;box-sizing:border-box;background:transparent;border:0;padding:13px;color:#F5F5F5;font:400 13px/1.6 Inter,sans-serif;outline:none;resize:none"></textarea>
+                      <button onClick="{{ toastCustom }}" style="width:100%;background:transparent;color:#6E6E73;border:0;border-top:1px solid #232326;padding:13px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="color:#F5F5F5;background:#121214">+ Произвольное поле</button>
+                    </div>
+                  </div>
+
+                  <div style="padding:22px 14px 30px">
+                    <button onClick="{{ saveItem }}" style="width:100%;background:#F5F5F5;color:#000;border:0;border-radius:2px;padding:15px;font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;cursor:pointer">Сохранить &#8599;</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 05 ГЕНЕРАТОР -->
+              <sc-if value="{{ isGen }}" hint-placeholder-val="{{ false }}">
+                <div>
+                  <div style="display:flex;border-bottom:1px solid #232326">
+                    <sc-for list="{{ genTabs }}" as="g" hint-placeholder-count="3">
+                      <button onClick="{{ g.pick }}" style="flex:1;background:{{ g.bg }};color:{{ g.fg }};border:0;border-left:1px solid {{ g.bl }};border-bottom:2px solid {{ g.bb }};padding:13px 4px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer">{{ g.label }}</button>
+                    </sc-for>
+                  </div>
+
+                  <div style="padding:18px 14px 0">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid #232326;background:#000">
+                        <span style="font:600 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Результат</span>
+                        <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ genKindLabel }}</span>
+                      </div>
+                      <div style="padding:18px 13px;font:700 17px/1.6 'JetBrains Mono',monospace;word-break:break-all;letter-spacing:.03em">{{ genValue }}</div>
+                      <div style="display:flex;border-top:1px solid #232326">
+                        <div style="flex:1;padding:11px 13px;border-right:1px solid #232326">
+                          <div style="font:500 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Энтропия</div>
+                          <div style="font:500 12px/1 'JetBrains Mono',monospace;margin-top:8px;color:{{ genColor }}">{{ genBits }} бит</div>
+                        </div>
+                        <div style="flex:1;padding:11px 13px">
+                          <div style="font:500 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">Перебор</div>
+                          <div style="font:500 12px/1 'JetBrains Mono',monospace;margin-top:8px">{{ genCrack }}</div>
+                        </div>
+                      </div>
+                      <div style="display:flex;border-top:1px solid #232326">
+                        <button onClick="{{ regen }}" style="flex:1;background:#F5F5F5;color:#000;border:0;padding:13px;font:600 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer">Обновить</button>
+                        <button onClick="{{ toastCopy }}" style="flex:1;background:transparent;color:#F5F5F5;border:0;border-left:1px solid #232326;padding:13px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Скопировать</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 01 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Параметры</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid #17171a">
+                        <span style="font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#6E6E73;text-transform:uppercase">{{ genLenLabel }}</span>
+                        <span style="font:500 12px/1 'JetBrains Mono',monospace">{{ genLen }}</span>
+                      </div>
+                      <div style="padding:13px;border-bottom:1px solid {{ genSetsBorder }}">
+                        <input type="range" min="{{ genMin }}" max="{{ genMax }}" value="{{ genLen }}" onChange="{{ setGenLen }}" style="width:100%;accent-color:#F5F5F5" />
+                      </div>
+                      <sc-if value="{{ genIsPass }}" hint-placeholder-val="{{ true }}">
+                        <div>
+                          <sc-for list="{{ genSets }}" as="s" hint-placeholder-count="5">
+                            <div onClick="{{ s.toggle }}" style="display:flex;align-items:center;gap:12px;padding:11px 13px;border-bottom:1px solid {{ s.bb }};cursor:pointer" style-hover="background:#121214">
+                              <span style="flex:1;font:400 12px/1 Inter,sans-serif">{{ s.label }}</span>
+                              <span style="flex:none;font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ s.sample }}</span>
+                              <span style="flex:none;width:32px;height:17px;border:1px solid {{ s.bd }};border-radius:1px;background:{{ s.trackBg }};position:relative"><span style="position:absolute;top:2px;left:{{ s.knob }};width:11px;height:11px;background:{{ s.knobBg }};border-radius:1px;transition:left .15s cubic-bezier(.33,1,.68,1)"></span></span>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 02 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Энтропия из жеста</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid #232326;background:#000">
+                        <span style="font:600 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Seed</span>
+                        <span style="font:400 9px/1 'JetBrains Mono',monospace">ENTROPY: {{ bits }}/256 BITS</span>
+                      </div>
+                      <canvas ref="{{ entropyRef }}" width="740" height="300" style="display:block;width:100%;height:146px;touch-action:none;cursor:crosshair"></canvas>
+                      <div style="height:3px;background:#232326;position:relative"><div style="position:absolute;inset:0 auto 0 0;width:{{ bitsW }};background:#F5F5F5;transition:width .1s linear"></div></div>
+                      <div style="padding:11px 13px;border-top:1px solid #232326;font:400 10px/1.6 Inter,sans-serif;color:#6E6E73">Проведите пальцем по полю — координаты и тайминги касаний идут в дополнительный seed.</div>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 30px">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 03 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">История</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ genHistory }}" as="h" hint-placeholder-count="3">
+                        <div style="display:flex;align-items:center;gap:12px;padding:11px 13px;border-bottom:1px solid {{ h.bb }}">
+                          <span style="flex:1;min-width:0;font:400 11px/1.4 'JetBrains Mono',monospace;word-break:break-all">{{ h.v }}</span>
+                          <button onClick="{{ toastCopy }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:1px;color:#6E6E73;font:400 11px 'JetBrains Mono',monospace;padding:5px 7px;cursor:pointer" style-hover="color:#F5F5F5;border-color:#4a4a50">&#10697;</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 06 ЗДОРОВЬЕ -->
+              <sc-if value="{{ isHealth }}" hint-placeholder-val="{{ false }}">
+                <div>
+                  <sc-if value="{{ duressWarn }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid #232326;background:#120c0d;border-left:2px solid #E5484D">
+                      <div style="flex:1">
+                        <div style="font:600 8px/1 Trispace,monospace;letter-spacing:.16em;color:#E5484D;text-transform:uppercase">Тревожный вход</div>
+                        <div style="font:400 11px/1.4 Inter,sans-serif;margin-top:7px">Вход по тревожному паролю: 12.03, 14:22</div>
+                      </div>
+                      <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">DURESS</span>
+                    </div>
+                  </sc-if>
+
+                  <div style="display:flex;align-items:center;gap:18px;padding:20px 14px;border-bottom:1px solid #232326">
+                    <svg viewBox="0 0 88 88" style="width:88px;height:88px;flex:none;transform:rotate(-90deg)"><circle cx="44" cy="44" r="38" fill="none" stroke="#232326" stroke-width="4"></circle><circle cx="44" cy="44" r="38" fill="none" stroke="{{ healthColor }}" stroke-width="4" stroke-dasharray="238.8" stroke-dashoffset="{{ healthOffset }}" style="transition:stroke-dashoffset .4s cubic-bezier(.33,1,.68,1)"></circle></svg>
+                    <div style="flex:1">
+                      <div style="font:600 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Health score</div>
+                      <div style="font:700 38px/1 'JetBrains Mono',monospace;margin-top:9px;color:{{ healthColor }};font-variant-numeric:tabular-nums">{{ healthScore }}</div>
+                      <div style="font:400 11px/1 Inter,sans-serif;color:#6E6E73;margin-top:9px">из 100 · {{ healthVerdict }}</div>
+                    </div>
+                  </div>
+
+                  <div style="display:flex;border-bottom:1px solid #232326">
+                    <sc-for list="{{ statCells }}" as="c" hint-placeholder-count="4">
+                      <div style="flex:1;padding:12px 10px;border-left:1px solid {{ c.bl }}">
+                        <div style="font:500 7px/1.3 Trispace,monospace;letter-spacing:.14em;color:#6E6E73;text-transform:uppercase">{{ c.label }}</div>
+                        <div style="font:500 16px/1 'JetBrains Mono',monospace;margin-top:9px;color:{{ c.color }}">{{ c.n }}</div>
+                      </div>
+                    </sc-for>
+                  </div>
+
+                  <div style="padding:20px 14px 0">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 01 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Распределение стойкости</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                    </div>
+                    <div style="border:1px solid #232326;border-radius:2px;padding:14px 13px 0">
+                      <div style="display:flex;align-items:flex-end;gap:9px;height:104px">
+                        <sc-for list="{{ healthBars }}" as="b" hint-placeholder-count="4">
+                          <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;height:100%">
+                            <span style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ b.n }}</span>
+                            <div style="width:100%;height:{{ b.h }};background:{{ b.color }};transition:height .4s cubic-bezier(.33,1,.68,1)"></div>
+                          </div>
+                        </sc-for>
+                      </div>
+                      <div style="display:flex;gap:9px;border-top:1px solid #232326;margin-top:12px">
+                        <sc-for list="{{ healthBars }}" as="b" hint-placeholder-count="4"><div style="flex:1;text-align:center;padding:9px 0;font:500 7px/1.3 Trispace,monospace;letter-spacing:.1em;color:#6E6E73;text-transform:uppercase">{{ b.label }}</div></sc-for>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style="padding:20px 14px 30px">
+                    <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                      <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">[ 02 ]</span>
+                      <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">Проблемы</span>
+                      <span style="flex:1;height:1px;background:#232326"></span>
+                      <span style="font:400 9px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ problemsCount }}</span>
+                    </div>
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ problems }}" as="p" hint-placeholder-count="4">
+                        <div style="display:flex;align-items:center;gap:12px;padding:13px;border-bottom:1px solid {{ p.bb }};border-left:2px solid {{ p.color }}">
+                          <div style="flex:1;min-width:0">
+                            <div style="font:500 12px/1.3 Inter,sans-serif">{{ p.title }}</div>
+                            <div style="font:400 10px/1.5 Inter,sans-serif;color:#6E6E73;margin-top:6px">{{ p.sub }}</div>
+                          </div>
+                          <span style="flex:none;font:700 15px/1 'JetBrains Mono',monospace;color:{{ p.color }}">{{ p.n }}</span>
+                          <button onClick="{{ p.fix }}" style="flex:none;background:transparent;border:1px solid #232326;border-radius:1px;color:#F5F5F5;font:500 9px/1 Trispace,monospace;letter-spacing:.1em;text-transform:uppercase;padding:8px 9px;cursor:pointer" style-hover="border-color:#4a4a50;background:#121214">Исправить</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 07 НАСТРОЙКИ -->
+              <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+                <div>
+                  <div style="display:flex;align-items:center;gap:13px;padding:16px 14px;border-bottom:1px solid #232326">
+                    <div style="width:38px;height:38px;flex:none;border:1px solid #232326;border-radius:2px;display:flex;align-items:center;justify-content:center;font:500 13px/1 'JetBrains Mono',monospace;color:#6E6E73">@</div>
+                    <div style="flex:1;min-width:0">
+                      <div style="font:500 13px/1 Inter,sans-serif">relsev@monolith.app</div>
+                      <div style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73;margin-top:8px">{{ vaultLabel }}</div>
+                    </div>
+                  </div>
+
+                  <sc-for list="{{ settingsGroups }}" as="grp" hint-placeholder-count="4">
+                    <div style="padding:18px 14px 0">
+                      <div style="display:flex;align-items:center;gap:10px;padding-bottom:11px">
+                        <span style="font:500 8px/1 Trispace,monospace;letter-spacing:.2em;color:#6E6E73">{{ grp.idx }}</span>
+                        <span style="font:600 9px/1 Trispace,monospace;letter-spacing:.16em;text-transform:uppercase">{{ grp.title }}</span>
+                        <span style="flex:1;height:1px;background:#232326"></span>
+                      </div>
+                      <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                        <sc-for list="{{ grp.rows }}" as="s" hint-placeholder-count="3">
+                          <div onClick="{{ s.act }}" style="display:flex;align-items:center;gap:12px;padding:12px 13px;border-bottom:1px solid {{ s.bb }};cursor:pointer" style-hover="background:#121214">
+                            <div style="flex:1;min-width:0">
+                              <div style="font:400 12px/1.3 Inter,sans-serif">{{ s.label }}</div>
+                              <div style="font:400 10px/1.4 Inter,sans-serif;color:#6E6E73;margin-top:6px">{{ s.sub }}</div>
+                            </div>
+                            <sc-if value="{{ s.isToggle }}" hint-placeholder-val="{{ true }}">
+                              <span style="flex:none;width:32px;height:17px;border:1px solid {{ s.bd }};border-radius:1px;background:{{ s.trackBg }};position:relative"><span style="position:absolute;top:2px;left:{{ s.knob }};width:11px;height:11px;background:{{ s.knobBg }};border-radius:1px;transition:left .15s cubic-bezier(.33,1,.68,1)"></span></span>
+                            </sc-if>
+                            <sc-if value="{{ s.isValue }}" hint-placeholder-val="{{ false }}">
+                              <span style="flex:none;font:400 11px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ s.value }}</span>
+                            </sc-if>
+                            <sc-if value="{{ s.chevron }}" hint-placeholder-val="{{ false }}">
+                              <span style="flex:none;font:400 11px/1 'JetBrains Mono',monospace;color:#3a3a40">&#8250;</span>
+                            </sc-if>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+
+                  <div style="padding:22px 14px 30px">
+                    <button onClick="{{ lock }}" style="width:100%;background:transparent;color:#E5484D;border:1px solid #2c1c1e;border-radius:2px;padding:15px;font:500 10px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="border-color:#E5484D;background:#120c0d">Заблокировать хранилище</button>
+                    <div style="font:400 9px/1.8 'JetBrains Mono',monospace;color:#3a3a40;margin-top:18px;text-align:center">MONOLITH 1.0.0 · BUILD 118<br />ARGON2ID · AES-256-GCM · SQLCIPHER</div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 08 КОРЗИНА -->
+              <sc-if value="{{ isTrash }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .16s ease-out">
+                  <div style="padding:13px 14px;border-bottom:1px solid #232326;font:400 11px/1.6 Inter,sans-serif;color:#6E6E73">Записи удаляются физически через 30 дней — до этого их можно восстановить.</div>
+                  <div style="padding:18px 14px 30px">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <sc-for list="{{ trash }}" as="t" hint-placeholder-count="3">
+                        <div style="border-bottom:1px solid {{ t.bb }}">
+                          <div style="display:flex;align-items:center;gap:12px;padding:12px 13px">
+                            <div style="flex:1;min-width:0">
+                              <div style="font:500 12px/1.3 Inter,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ t.title }}</div>
+                              <div style="font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73;margin-top:7px">удалено {{ t.when }}</div>
+                            </div>
+                            <span style="flex:none;font:400 9px/1 'JetBrains Mono',monospace;color:#F5A524">{{ t.left }} ДН.</span>
+                          </div>
+                          <div style="display:flex;border-top:1px solid #17171a">
+                            <button onClick="{{ t.restore }}" style="flex:1;background:transparent;color:#F5F5F5;border:0;padding:11px;font:500 9px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#121214">Восстановить</button>
+                            <button onClick="{{ t.purge }}" style="flex:1;background:transparent;color:#E5484D;border:0;border-left:1px solid #17171a;padding:11px;font:500 9px/1 Trispace,monospace;letter-spacing:.12em;text-transform:uppercase;cursor:pointer" style-hover="background:#120c0d">Удалить навсегда</button>
+                          </div>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <sc-if value="{{ trashEmpty }}" hint-placeholder-val="{{ false }}">
+                      <div style="padding:56px 20px;text-align:center"><div style="font:400 22px/1 'JetBrains Mono',monospace;color:#232326">[ ]</div><div style="font:600 11px/1 Trispace,monospace;letter-spacing:.14em;text-transform:uppercase;margin-top:16px">Корзина пуста</div></div>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- 09 ПАПКИ -->
+              <sc-if value="{{ isFolders }}" hint-placeholder-val="{{ false }}">
+                <div style="animation:mono-in .16s ease-out">
+                  <div style="padding:13px 14px;border-bottom:1px solid #232326;font:400 11px/1.6 Inter,sans-serif;color:#6E6E73">Удаление папки не удаляет записи — они уезжают в «Без папки» (FK ON DELETE SET NULL).</div>
+                  <div style="padding:18px 14px 30px">
+                    <div style="background:#0A0A0B;border:1px solid #232326;border-radius:2px;overflow:hidden">
+                      <div style="height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;border-bottom:1px solid #232326;background:#000">
+                        <span style="font:600 8px/1 Trispace,monospace;letter-spacing:.18em;color:#6E6E73;text-transform:uppercase">Дерево папок</span>
+                        <button onClick="{{ toastFolder }}" style="background:transparent;border:0;color:#F5F5F5;font:500 9px/1 Trispace,monospace;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;padding:0">+ Создать</button>
+                      </div>
+                      <sc-for list="{{ folderTree }}" as="f" hint-placeholder-count="9">
+                        <div onClick="{{ f.pick }}" style="display:flex;align-items:center;gap:11px;padding:12px 13px;padding-left:{{ f.pad }};border-bottom:1px solid {{ f.bb }};cursor:pointer" style-hover="background:#121214">
+                          <span style="flex:none;font:400 10px/1 'JetBrains Mono',monospace;color:#3a3a40">{{ f.branch }}</span>
+                          <span style="flex:1;font:400 12px/1 Inter,sans-serif">{{ f.name }}</span>
+                          <span style="flex:none;font:400 10px/1 'JetBrains Mono',monospace;color:#6E6E73">{{ f.count }}</span>
+                          <span style="flex:none;font:400 11px/1 'JetBrains Mono',monospace;color:#3a3a40">&#8942;</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+              </sc-if>
+
+            </div>
+
+            <sc-if value="{{ showFab }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ newItem }}" style="position:absolute;right:16px;bottom:90px;width:50px;height:50px;background:#F5F5F5;color:#000;border:0;border-radius:2px;font:400 22px/1 'JetBrains Mono',monospace;cursor:pointer;z-index:20" style-hover="background:#fff">+</button>
+            </sc-if>
+
+            <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+              <div style="position:absolute;left:14px;right:14px;bottom:84px;background:#121214;border:1px solid #232326;border-radius:2px;display:flex;align-items:center;z-index:30;animation:mono-in .16s ease-out">
+                <span style="flex:1;padding:13px;font:400 11px/1.4 Inter,sans-serif">{{ toast }}</span>
+                <sc-if value="{{ toastHasAction }}" hint-placeholder-val="{{ false }}">
+                  <span style="flex:none;padding:13px;border-left:1px solid #232326;font:500 9px/1 Trispace,monospace;letter-spacing:.12em;color:#6E6E73;text-transform:uppercase">{{ toastAction }}</span>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <div style="flex:none;border-top:1px solid #232326;background:#000;display:flex">
+              <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+                <button onClick="{{ t.go }}" style="flex:1;background:{{ t.bg }};border:0;border-left:1px solid {{ t.bl }};border-top:2px solid {{ t.bd }};padding:12px 2px 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px">
+                  <span style="font:400 12px/1 'JetBrains Mono',monospace;color:{{ t.fg }}">{{ t.glyph }}</span>
+                  <span style="font:500 8px/1 Trispace,ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:{{ t.fg }}">{{ t.label }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+      </div>
+    </x-import>
+
+    </div>
+
+    <div style="width:300px;flex:none;border-left:1px solid #232326">
+      <div style="padding:20px 18px 12px;font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase;white-space:nowrap">Структура</div>
+      <div style="border-top:1px solid #17171a">
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Единый app bar</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">Индекс экрана, крошка и одно действие справа — на всех экранах одна высота 52px.</div></div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Нумерованные секции</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">[ 01 ] · заголовок · линейка до правого края. Одинаково в деталях, редакторе, генераторе, здоровье.</div></div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Панели с шапкой</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">Контейнер, полоса заголовка, строки через хайрлайн, действия в подвале — вместо плавающих карточек.</div></div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Строки label / value</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">Метка в колонке 74–82px, значение выровнено по вертикали — читается как таблица.</div></div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Сегмент-контролы</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">Типы записи, вкладки генератора, фильтры — один бордер с внутренними разделителями, без зазоров.</div></div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a"><div style="font:500 11px/1.3 Inter,sans-serif">Список по папкам</div><div style="font:400 10px/1.6 Inter,sans-serif;color:#6E6E73;margin-top:6px">Записи сгруппированы, у каждой группы шапка со счётчиком; правая колонка фиксирована 52px.</div></div>
+      </div>
+      <div style="padding:22px 18px 12px;font:600 9px/1 Trispace,ui-monospace,monospace;letter-spacing:.2em;color:#6E6E73;text-transform:uppercase;white-space:nowrap">Что живое</div>
+      <div style="border-top:1px solid #17171a">
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a;font:400 10px/1.6 Inter,sans-serif;color:#6E6E73"><span style="color:#F5F5F5">Поиск и фильтры.</span> 25 записей, чипы типов и состояний работают совместно.</div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a;font:400 10px/1.6 Inter,sans-serif;color:#6E6E73"><span style="color:#F5F5F5">Поле энтропии.</span> Экран генератора, секция [ 02 ].</div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a;font:400 10px/1.6 Inter,sans-serif;color:#6E6E73"><span style="color:#F5F5F5">Второе дно.</span> Пароль 0000 на блокировке.</div>
+        <div style="padding:13px 18px;border-bottom:1px solid #17171a;font:400 10px/1.6 Inter,sans-serif;color:#6E6E73"><span style="color:#F5F5F5">Health Score.</span> «Исправить» → редактор → сохранение поднимает счёт.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1060}}">
+const MUTED='#6E6E73',INK='#F5F5F5',HAIR='#232326',HAIR2='#17171a';
+const CRIT='#E5484D',HIGH='#F5A524',MED='#3E9BFF',LOW='#46A758';
+
+const MAIN_ITEMS=[
+  {id:'i1',type:'LOGIN',title:'GitHub',u:'relsev',p:'kQ7#mR2$vT9!xL4w',url:'github.com',s:96,fav:1,totp:1,f:'Работа',tags:['dev','2fa'],d:14},
+  {id:'i2',type:'LOGIN',title:'Google',u:'relsev@gmail.com',p:'Zx9&nB4@qW7*eR1t',url:'accounts.google.com',s:94,fav:1,totp:1,f:'Личное',tags:['почта','2fa'],d:31},
+  {id:'i3',type:'LOGIN',title:'Supabase',u:'relsev@monolith.app',p:'monolith2024',url:'supabase.com',s:34,fav:0,totp:0,f:'Работа',tags:['dev'],d:212},
+  {id:'i4',type:'LOGIN',title:'Telegram',u:'+7 900 ***-**-14',p:'Tg#4kLm9$pQ2',url:'web.telegram.org',s:82,fav:0,totp:0,f:'Личное',tags:['соцсети'],d:58},
+  {id:'i5',type:'CARD',title:'Тинькофф Black',u:'5536 **** **** 9014',p:'4417',url:'',s:70,fav:1,totp:0,f:'Финансы',tags:['карта'],d:96},
+  {id:'i6',type:'LOGIN',title:'Steam',u:'relsev_ru',p:'qwerty123',url:'steamcommunity.com',s:18,fav:0,totp:1,f:'Личное',tags:['игры'],d:401},
+  {id:'i7',type:'NOTE',title:'Wi-Fi дома',u:'',p:'HomeNet_5G_2024',url:'',s:62,fav:0,totp:0,f:'Личное',tags:['сеть'],d:120},
+  {id:'i8',type:'LOGIN',title:'Figma',u:'relsev@monolith.app',p:'monolith2024',url:'figma.com',s:34,fav:0,totp:0,f:'Работа',tags:['дизайн'],d:189},
+  {id:'i9',type:'IDENTITY',title:'Паспорт РФ',u:'Иванов И. И.',p:'45 14 ******',url:'',s:100,fav:0,totp:0,f:'Документы',tags:['документ'],d:640},
+  {id:'i10',type:'LOGIN',title:'AWS Console',u:'relsev-admin',p:'aW5%tQ8^hJ3&mZ0p',url:'console.aws.amazon.com',s:98,fav:0,totp:1,f:'Работа',tags:['dev','2fa'],d:22},
+  {id:'i11',type:'LOGIN',title:'Netflix',u:'relsev@gmail.com',p:'netflix2023',url:'netflix.com',s:26,fav:0,totp:0,f:'Подписки',tags:['медиа'],d:308},
+  {id:'i12',type:'LOGIN',title:'Spotify',u:'relsev@gmail.com',p:'Sp#7yTr4$kNm1',url:'spotify.com',s:80,fav:0,totp:0,f:'Подписки',tags:['медиа'],d:74},
+  {id:'i13',type:'CARD',title:'Сбербанк Visa',u:'4276 **** **** 1188',p:'7712',url:'',s:70,fav:0,totp:0,f:'Финансы',tags:['карта'],d:243},
+  {id:'i14',type:'LOGIN',title:'Docker Hub',u:'relsev',p:'Dk8*rTy2#wQe5',url:'hub.docker.com',s:78,fav:0,totp:0,f:'Работа',tags:['dev'],d:151},
+  {id:'i15',type:'NOTE',title:'Ключи от квартиры',u:'',p:'код подъезда 4821',url:'',s:40,fav:0,totp:0,f:'Личное',tags:['быт'],d:87},
+  {id:'i16',type:'LOGIN',title:'Госуслуги',u:'+7 900 ***-**-14',p:'Gu%3nMk7@bXz9',url:'gosuslugi.ru',s:86,fav:1,totp:1,f:'Документы',tags:['госуслуги','2fa'],d:41},
+  {id:'i17',type:'LOGIN',title:'Notion',u:'relsev@monolith.app',p:'notion2024',url:'notion.so',s:30,fav:0,totp:0,f:'Работа',tags:['заметки'],d:196},
+  {id:'i18',type:'IDENTITY',title:'СНИЛС',u:'Иванов И. И.',p:'***-***-*** 12',url:'',s:100,fav:0,totp:0,f:'Документы',tags:['документ'],d:720},
+  {id:'i19',type:'LOGIN',title:'Яндекс',u:'relsev@yandex.ru',p:'Ya4#kQm8$wLp2',url:'passport.yandex.ru',s:84,fav:0,totp:1,f:'Личное',tags:['почта','2fa'],d:63},
+  {id:'i20',type:'LOGIN',title:'JetBrains',u:'relsev@monolith.app',p:'Jb7^mNq3*zXc9',url:'account.jetbrains.com',s:82,fav:0,totp:0,f:'Работа',tags:['dev'],d:112},
+  {id:'i21',type:'LOGIN',title:'Ozon',u:'+7 900 ***-**-14',p:'ozon12345',url:'ozon.ru',s:22,fav:0,totp:0,f:'Покупки',tags:['магазин'],d:277},
+  {id:'i22',type:'LOGIN',title:'Wildberries',u:'+7 900 ***-**-14',p:'Wb5@nKq2#tRm7',url:'wildberries.ru',s:76,fav:0,totp:0,f:'Покупки',tags:['магазин'],d:129},
+  {id:'i23',type:'CARD',title:'Альфа Cashback',u:'4154 **** **** 3302',p:'0930',url:'',s:70,fav:0,totp:0,f:'Финансы',tags:['карта'],d:184},
+  {id:'i24',type:'NOTE',title:'Recovery Key MONOLITH',u:'',p:'MNLT-4K7Q-8XR2-9MTB',url:'',s:100,fav:1,totp:0,f:'Документы',tags:['крипто'],d:9},
+  {id:'i25',type:'LOGIN',title:'Cloudflare',u:'relsev@monolith.app',p:'Cf9%wRt4^mQz1',url:'dash.cloudflare.com',s:88,fav:0,totp:1,f:'Работа',tags:['dev','2fa'],d:35}
+];
+
+const DECOY_ITEMS=[
+  {id:'d1',type:'LOGIN',title:'Почта',u:'ivan.p.1987@mail.ru',p:'Mk4#nQt8$wZr2',url:'mail.ru',s:80,fav:1,totp:0,f:'Личное',tags:['почта'],d:47},
+  {id:'d2',type:'LOGIN',title:'Одноклассники',u:'ivan.p.1987',p:'okOK2021',url:'ok.ru',s:28,fav:0,totp:0,f:'Личное',tags:['соцсети'],d:294},
+  {id:'d3',type:'LOGIN',title:'Авито',u:'+7 900 ***-**-77',p:'Av7@kLm3#pQx9',url:'avito.ru',s:78,fav:0,totp:0,f:'Покупки',tags:['магазин'],d:88},
+  {id:'d4',type:'NOTE',title:'Список покупок',u:'',p:'молоко, хлеб, кофе',url:'',s:40,fav:0,totp:0,f:'Личное',tags:['быт'],d:3},
+  {id:'d5',type:'LOGIN',title:'Кинопоиск',u:'ivan.p.1987@mail.ru',p:'kino2022',url:'kinopoisk.ru',s:24,fav:0,totp:0,f:'Подписки',tags:['медиа'],d:331},
+  {id:'d6',type:'CARD',title:'Дебетовая карта',u:'2202 **** **** 5510',p:'1904',url:'',s:70,fav:0,totp:0,f:'Финансы',tags:['карта'],d:210},
+  {id:'d7',type:'LOGIN',title:'Wi-Fi роутер',u:'admin',p:'admin',url:'192.168.1.1',s:8,fav:0,totp:0,f:'Личное',tags:['сеть'],d:512},
+  {id:'d8',type:'LOGIN',title:'Delivery Club',u:'+7 900 ***-**-77',p:'Dc5#mQn8$tRw2',url:'delivery-club.ru',s:76,fav:0,totp:0,f:'Покупки',tags:['еда'],d:66}
+];
+
+const GLYPH={LOGIN:'\u2022',CARD:'#',NOTE:'\u25A1',IDENTITY:'@'};
+const TYPE_RU={LOGIN:'Логин',CARD:'Карта',NOTE:'Заметка',IDENTITY:'Личность'};
+const FOLDERS=['Работа','Личное','Финансы','Документы','Подписки','Покупки'];
+const ALL_TAGS=['dev','2fa','почта','соцсети','карта','дизайн','медиа','документ','магазин'];
+const CHARSET={upper:'ABCDEFGHJKLMNPQRSTUVWXYZ',lower:'abcdefghijkmnopqrstuvwxyz',digit:'23456789',sym:'!@#$%^&*-_=+?'};
+const WORDS=['якорь','кобальт','ветер','рубеж','сойка','маяк','кремень','тополь','иней','гранат','сумрак','эхо'];
+
+function rnd(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
+function riskColor(s){return s<40?CRIT:s<60?HIGH:s<80?MED:LOW;}
+function riskLabel(s){return s<40?'Слабый':s<60?'Средний':s<80?'Хороший':'Надёжный';}
+function bb(arr){return arr.map((x,i)=>({...x,bb:i===arr.length-1?'transparent':HAIR2}));}
+function bl(arr){return arr.map((x,i)=>({...x,bl:i===0?'transparent':HAIR}));}
+
+class Component extends DCLogic{
+  entropyRef=React.createRef();
+  state={
+    screen:'lock',prev:'vault',tab:'vault',vault:'MAIN',pw:'',attempts:3,lockError:false,
+    ob:0,obPw:'',recoveryChecked:false,
+    q:'',typeF:[],stateF:[],sort:'title',sortOpen:false,
+    sel:null,reveal:false,
+    ed:null,inlineGen:false,
+    genTab:'pass',genLen:20,sets:{upper:true,lower:true,digit:true,sym:true,similar:true},
+    genValue:'',genHistory:[],bits:0,
+    items:MAIN_ITEMS.slice(),trash:[
+      {id:'t1',title:'Старый Twitter',when:'02.03',left:26},
+      {id:'t2',title:'Работа: VPN (устарел)',when:'27.02',left:21},
+      {id:'t3',title:'Тестовая запись',when:'19.02',left:13}
+    ],
+    settings:{bio:true,clip:true,sync:true,hide:true,duressOn:true,screenshot:true},
+    toast:null,toastAction:'',totpTick:0,fixed:0
+  };
+
+  componentDidMount(){
+    this.setState({genValue:this.makePass(20,this.state.sets)});
+    this.timer=setInterval(()=>this.setState(s=>({totpTick:s.totpTick+1})),1000);
+    this.initEntropy();
+  }
+  componentDidUpdate(){this.initEntropy();}
+  componentWillUnmount(){clearInterval(this.timer);clearTimeout(this.toastT);}
+
+  initEntropy(){
+    const c=this.entropyRef.current;
+    if(!c||c._mono)return;
+    c._mono=true;
+    const ctx=c.getContext('2d'),cols=52,rows=20,w=c.width/cols,h=c.height/rows;
+    const chars='#@%$&*+=?!/\\|<>ABCDEF0123456789';
+    const grid=[];
+    for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)grid.push({x:x*w+w/2,y:y*h+h/2,v:0,ch:chars[Math.floor(Math.random()*chars.length)]});
+    let raw=0,shown=0;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const draw=()=>{
+      if(!c.isConnected){c._mono=false;return;}
+      ctx.clearRect(0,0,c.width,c.height);
+      for(const g of grid){
+        if(g.v>0.04){ctx.fillStyle='rgba(245,245,245,'+g.v.toFixed(3)+')';ctx.font='500 12px "JetBrains Mono", monospace';ctx.fillText(g.ch,g.x,g.y);g.v*=0.955;}
+        else{ctx.fillStyle='rgba(110,110,115,0.5)';ctx.fillRect(g.x-1,g.y-1,2,2);}
+      }
+      requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    const move=e=>{
+      const r=c.getBoundingClientRect();
+      const px=(e.clientX-r.left)*c.width/r.width,py=(e.clientY-r.top)*c.height/r.height;
+      let hit=false;
+      for(const g of grid){
+        const d=Math.hypot(g.x-px,g.y-py);
+        if(d<48){g.v=Math.min(1,g.v+(1-d/48)*0.9);if(Math.random()<0.25)g.ch=chars[Math.floor(Math.random()*chars.length)];hit=true;}
+      }
+      if(hit){
+        raw=Math.min(256,raw+1.1);
+        const r2=Math.round(raw);
+        if(r2!==shown){shown=r2;this.setState({bits:r2});}
+      }
+    };
+    c.addEventListener('pointermove',move);
+    c.addEventListener('pointerdown',move);
+  }
+
+  makePass(len,sets){
+    let pool='';
+    if(sets.upper)pool+=CHARSET.upper;
+    if(sets.lower)pool+=CHARSET.lower;
+    if(sets.digit)pool+=CHARSET.digit;
+    if(sets.sym)pool+=CHARSET.sym;
+    if(!pool)pool=CHARSET.lower;
+    let out='';
+    for(let i=0;i<len;i++)out+=pool[rnd(pool.length)];
+    return out;
+  }
+  makePhrase(n){const w=[];for(let i=0;i<n;i++)w.push(WORDS[rnd(WORDS.length)]);return w.join('-');}
+  makePin(n){let o='';for(let i=0;i<n;i++)o+=String(rnd(10));return o;}
+  genFor(tab,len,sets){return tab==='pass'?this.makePass(len,sets):tab==='phrase'?this.makePhrase(len):this.makePin(len);}
+  regenerate(patch){
+    const s={...this.state,...patch};
+    this.setState({...patch,genValue:this.genFor(s.genTab,s.genLen,s.sets)});
+  }
+  showToast(text,action){
+    clearTimeout(this.toastT);
+    this.setState({toast:text,toastAction:action||''});
+    this.toastT=setTimeout(()=>this.setState({toast:null}),2600);
+  }
+  go(screen){this.setState(s=>({prev:s.screen,screen,sortOpen:false}));}
+  pwScore(p){
+    if(!p)return 0;
+    let sc=Math.min(60,p.length*4);
+    if(/[A-Z]/.test(p))sc+=10;if(/[a-z]/.test(p))sc+=6;if(/[0-9]/.test(p))sc+=10;if(/[^A-Za-z0-9]/.test(p))sc+=14;
+    if(/^[a-z]+$/.test(p)||/^[0-9]+$/.test(p))sc=Math.min(sc,32);
+    return Math.min(100,sc);
+  }
+  dupSet(){
+    const map={};for(const i of this.state.items)map[i.p]=(map[i.p]||0)+1;
+    return new Set(Object.keys(map).filter(k=>map[k]>1));
+  }
+
+  renderVals(){
+    const st=this.state,isDecoy=st.vault==='DECOY';
+    const items=st.items,dups=this.dupSet(),scr=st.screen;
+    const T=k=>scr===k;
+
+    const q=(st.q||'').trim().toLowerCase();
+    let list=items.filter(i=>{
+      if(q&&![i.title,i.u,i.url,...(i.tags||[])].join(' ').toLowerCase().includes(q))return false;
+      if(st.typeF.length&&!st.typeF.includes(i.type))return false;
+      for(const f of st.stateF){
+        if(f==='weak'&&i.s>=40)return false;
+        if(f==='dup'&&!dups.has(i.p))return false;
+        if(f==='old'&&i.d<=180)return false;
+        if(f==='fav'&&!i.fav)return false;
+        if(f==='totp'&&!i.totp)return false;
+      }
+      return true;
+    });
+    const sorters={title:(a,b)=>a.title.localeCompare(b.title,'ru'),titleZ:(a,b)=>b.title.localeCompare(a.title,'ru'),strength:(a,b)=>a.s-b.s,pwdate:(a,b)=>b.d-a.d,created:(a,b)=>a.id.localeCompare(b.id)};
+    list=list.slice().sort(sorters[st.sort]||sorters.title);
+
+    const ago=d=>d<30?d+' дн.':d<365?Math.round(d/30)+' мес.':(d/365).toFixed(1)+' г.';
+    const toRow=i=>({
+      title:i.title,fav:!!i.fav,totp:!!i.totp,glyph:GLYPH[i.type],
+      sub:st.settings.hide?(i.u||TYPE_RU[i.type]):(i.u?i.u+' · '+i.p:i.p),
+      barW:i.s+'%',color:riskColor(i.s),ago:ago(i.d),
+      open:()=>this.setState({sel:i.id,reveal:false,prev:'vault',screen:'detail'})
+    });
+    const order=[...FOLDERS,'Без папки'];
+    const groups=order.map(name=>{
+      const rows=list.filter(i=>(i.f||'Без папки')===name);
+      return{name,count:rows.length,rows:rows.map(toRow)};
+    }).filter(g=>g.rows.length);
+
+    const chipDefs=[['LOGIN','Логины','type'],['CARD','Карты','type'],['NOTE','Заметки','type'],['IDENTITY','Личности','type'],['weak','Слабые','state'],['dup','Повторы','state'],['old','Старые','state'],['fav','Избранные','state'],['totp','С 2FA','state']];
+    const chips=chipDefs.map(([key,label,kind])=>{
+      const arr=kind==='type'?st.typeF:st.stateF,on=arr.includes(key);
+      return{label,bg:on?INK:'transparent',fg:on?'#000':MUTED,
+        toggle:()=>this.setState(s=>{
+          const f=kind==='type'?'typeF':'stateF',cur=s[f];
+          return{[f]:cur.includes(key)?cur.filter(x=>x!==key):[...cur,key]};
+        })};
+    });
+
+    const sortLabels={title:'Название А→Я',titleZ:'Название Я→А',strength:'Стойкость ↑',pwdate:'Давность пароля',created:'Дата создания'};
+    const sortOpts=Object.keys(sortLabels).map(k=>({label:sortLabels[k],color:st.sort===k?INK:MUTED,mark:st.sort===k?'●':'',pick:()=>this.setState({sort:k,sortOpen:false})}));
+
+    const sel=items.find(i=>i.id===st.sel)||items[0]||MAIN_ITEMS[0];
+    const fields=[];
+    if(sel.u)fields.push({label:sel.type==='CARD'?'Номер':sel.type==='IDENTITY'?'ФИО':'Логин',value:sel.u,font:"'JetBrains Mono',monospace",ls:'.02em',secret:false});
+    fields.push({label:sel.type==='CARD'?'PIN':sel.type==='NOTE'?'Текст':'Пароль',value:st.reveal?sel.p:'•'.repeat(Math.min(16,sel.p.length)),font:"'JetBrains Mono',monospace",ls:'.12em',secret:true});
+    if(sel.url)fields.push({label:'Сайт',value:sel.url,font:"'JetBrains Mono',monospace",ls:'.02em',secret:false});
+    fields.push({label:'Папка',value:sel.f,font:'Inter,sans-serif',ls:'0',secret:false});
+
+    const weak=items.filter(i=>i.s<40).length;
+    const dupN=items.filter(i=>dups.has(i.p)).length;
+    const old=items.filter(i=>i.d>180).length;
+    const leaked=items.filter(i=>['qwerty123','admin','ozon12345','netflix2023','kino2022','okOK2021'].includes(i.p)).length;
+    const score=Math.max(0,Math.min(100,100-3*weak-4*dupN-2*old-5*leaked+st.fixed*6));
+    const buckets=[
+      {label:'Слабые',n:items.filter(i=>i.s<40).length,color:CRIT},
+      {label:'Средние',n:items.filter(i=>i.s>=40&&i.s<60).length,color:HIGH},
+      {label:'Хорошие',n:items.filter(i=>i.s>=60&&i.s<80).length,color:MED},
+      {label:'Надёжные',n:items.filter(i=>i.s>=80).length,color:LOW}
+    ];
+    const maxB=Math.max(1,...buckets.map(b=>b.n));
+    const fixTo=pred=>()=>{
+      const target=items.find(pred)||items[0];
+      this.setState({sel:target.id,ed:{...target},prev:'health',screen:'editor',inlineGen:true});
+    };
+    const problems=bb([
+      {title:'Найдены в списке утечек',sub:'Офлайн-проверка по 100 000 частых паролей',n:leaked,color:CRIT,fix:fixTo(i=>['qwerty123','admin','ozon12345'].includes(i.p))},
+      {title:'Повторяющиеся пароли',sub:'Один пароль на несколько сервисов',n:dupN,color:CRIT,fix:fixTo(i=>dups.has(i.p))},
+      {title:'Слабые пароли',sub:'Короткие или словарные',n:weak,color:HIGH,fix:fixTo(i=>i.s<40)},
+      {title:'Не менялись 180+ дней',sub:'По полю password_updated_at',n:old,color:MED,fix:fixTo(i=>i.d>180)}
+    ].filter(p=>p.n>0));
+
+    const tgl=key=>()=>this.setState(s=>({settings:{...s.settings,[key]:!s.settings[key]}}));
+    const sw=on=>({isToggle:true,isValue:false,chevron:false,bd:on?INK:HAIR,trackBg:on?INK:'transparent',knob:on?'17px':'2px',knobBg:on?'#000':MUTED});
+    const val=v=>({isToggle:false,isValue:true,chevron:true,value:v});
+    let groupsDef=[
+      {title:'Безопасность',rows:[
+        {label:'Биометрия',sub:'Разблокировка отпечатком',...sw(st.settings.bio)},
+        {label:'Таймаут автоблокировки',sub:'Блокировка при уходе в фон',...val('1 мин'),act:()=>this.showToast('Таймаут автоблокировки: 1 минута','')},
+        {label:'Автоочистка буфера',sub:'Через 30 секунд после копирования',...sw(st.settings.clip)},
+        {label:'Запрет скриншотов',sub:'FLAG_SECURE на Android',...sw(st.settings.screenshot)},
+        {label:'Второе дно',sub:'Тревожный мастер-пароль настроен',...sw(st.settings.duressOn),secret:true},
+        {label:'Смена мастер-пароля',sub:'Перешифровывается только wrapped_user_key',...val(''),act:()=>this.showToast('Смена мастер-пароля','экран')}
+      ],keys:['bio',null,'clip','screenshot','duressOn',null]},
+      {title:'Отображение',rows:[
+        {label:'Тема',sub:'Только тёмная — так задумано',...val('Тёмная'),act:()=>this.showToast('Тема: только тёмная','')},
+        {label:'Сортировка по умолчанию',sub:sortLabels[st.sort],...val('Название'),act:()=>this.go('vault')},
+        {label:'Скрывать пароли в списке',sub:'Показывать только логин',...sw(st.settings.hide)}
+      ],keys:[null,null,'hide']},
+      {title:'Синхронизация',rows:[
+        {label:'Синхронизация',sub:isDecoy?'Локальный профиль не синхронизируется':'Последний обмен: 2 мин назад',...sw(isDecoy?false:st.settings.sync)},
+        {label:'Синхронизировать сейчас',sub:'PUSH + PULL по курсору updated_at',...val(''),act:()=>this.showToast('Синхронизация запущена','PUSH')}
+      ],keys:['sync',null]},
+      {title:'Данные',rows:[
+        {label:'Экспорт / импорт бэкапа',sub:'Зашифрованный .monolith файл',...val(''),act:()=>this.showToast('Экспорт зашифрованного бэкапа','')},
+        {label:'Корзина',sub:'Очистка через 30 дней',...val(String(st.trash.length)),act:()=>this.go('trash')},
+        {label:'Папки',sub:'Вложенность через parent_id',...val(String(FOLDERS.length)),act:()=>this.go('folders')}
+      ],keys:[null,null,null]}
+    ];
+    const settingsGroups=groupsDef.map((g,gi)=>{
+      let rows=g.rows.map((r,ri)=>({...r,act:r.act||(g.keys[ri]?tgl(g.keys[ri]):()=>{})}));
+      if(isDecoy)rows=rows.filter(r=>!r.secret);
+      return{title:g.title,idx:'[ 0'+(gi+1)+' ]',rows:bb(rows)};
+    });
+
+    const counts={};for(const i of items)counts[i.f]=(counts[i.f]||0)+1;
+    const folderTree=bb([
+      {name:'Работа',depth:0},{name:'Клиенты',depth:1},{name:'Инфраструктура',depth:1},
+      {name:'Личное',depth:0},{name:'Финансы',depth:0},{name:'Документы',depth:0},
+      {name:'Подписки',depth:0},{name:'Покупки',depth:0},{name:'Без папки',depth:0}
+    ].map(f=>({
+      name:f.name,pad:(13+f.depth*20)+'px',branch:f.depth?'└':'▸',
+      count:counts[f.name]||0,
+      pick:()=>this.showToast('Папка «'+f.name+'» · '+(counts[f.name]||0)+' записей','')
+    })));
+
+    const ed=st.ed||{type:'LOGIN',title:'',u:'',p:'',url:'',note:'',f:'Работа',tags:[]};
+    const setEd=k=>e=>this.setState(s=>({ed:{...(s.ed||ed),[k]:e.target.value}}));
+    const edScore=this.pwScore(ed.p||'');
+    const bars4=sc=>[0,1,2,3].map(i=>({bg:sc>i*25+5?riskColor(sc):HAIR}));
+
+    const obScore=this.pwScore(st.obPw);
+    const obReqs=bb([
+      {text:'Не короче 12 символов',ok:st.obPw.length>=12},
+      {text:'Заглавные и строчные буквы',ok:/[A-ZА-Я]/.test(st.obPw)&&/[a-zа-я]/.test(st.obPw)},
+      {text:'Хотя бы одна цифра',ok:/[0-9]/.test(st.obPw)},
+      {text:'Специальный символ',ok:/[^A-Za-zА-Яа-я0-9]/.test(st.obPw)}
+    ].map(r=>({text:r.text,mark:r.ok?'✓':'—',color:r.ok?INK:MUTED})));
+    const obOk=st.obPw.length>=12&&obScore>=60;
+    const obLabels=['Email','Пароль','Recovery','Биометрия'];
+
+    const left=30-(st.totpTick%30);
+    const codeSeed=Math.floor(st.totpTick/30);
+    const code=String((sel.id.charCodeAt(1)*104729+codeSeed*7919)%1000000).padStart(6,'0');
+
+    const genBits=st.genTab==='pass'
+      ? Math.round(st.genLen*Math.log2(Math.max(2,(st.sets.upper?24:0)+(st.sets.lower?25:0)+(st.sets.digit?8:0)+(st.sets.sym?13:0))))
+      : st.genTab==='phrase'?Math.round(st.genLen*12.9):Math.round(st.genLen*3.32);
+    const genSets=bb([
+      {key:'upper',label:'Заглавные',sample:'A—Z'},{key:'lower',label:'Строчные',sample:'a—z'},
+      {key:'digit',label:'Цифры',sample:'0—9'},{key:'sym',label:'Символы',sample:'!@#$%^&*'},
+      {key:'similar',label:'Исключить похожие',sample:'0 O 1 l I'}
+    ].map(s=>{
+      const on=st.sets[s.key];
+      return{label:s.label,sample:s.sample,bd:on?INK:HAIR,trackBg:on?INK:'transparent',knob:on?'17px':'2px',knobBg:on?'#000':MUTED,
+        toggle:()=>this.regenerate({sets:{...st.sets,[s.key]:!on}})};
+    }));
+
+    const jumpDefs=[
+      ['01','Блокировка',()=>this.setState({screen:'lock',pw:'',lockError:false})],
+      ['00','Онбординг',()=>this.setState({screen:'onboarding',ob:0})],
+      ['02','Хранилище',()=>this.setState({screen:'vault',tab:'vault'})],
+      ['03','Детали',()=>this.setState({screen:'detail',tab:'vault',sel:st.sel||items[0].id,prev:'vault'})],
+      ['04','Редактор',()=>this.setState({screen:'editor',tab:'vault',prev:'vault',ed:{...(items.find(i=>i.id===st.sel)||items[0])}})],
+      ['05','Генератор',()=>this.setState({screen:'gen',tab:'gen'})],
+      ['06','Здоровье',()=>this.setState({screen:'health',tab:'health'})],
+      ['07','Настройки',()=>this.setState({screen:'settings',tab:'set'})],
+      ['08','Корзина',()=>this.setState({screen:'trash',tab:'set',prev:'settings'})],
+      ['09','Папки',()=>this.setState({screen:'folders',tab:'vault',prev:'settings'})]
+    ];
+    const scrKey={lock:'01',onboarding:'00',vault:'02',detail:'03',editor:'04',gen:'05',health:'06',settings:'07',trash:'08',folders:'09'}[scr];
+    const jumps=jumpDefs.map(([n,label,go])=>({n,label,go,bg:scrKey===n?'#101013':'transparent',fg:scrKey===n?INK:MUTED,mark:scrKey===n?INK:'transparent'}));
+
+    const tabs=bl([
+      ['vault','Хранилище','▤','vault'],['gen','Генератор','⌗','gen'],['health','Здоровье','◔','health'],['set','Настройки','≡','settings']
+    ].map(([key,label,glyph,screen])=>{
+      const on=st.tab===key;
+      return{label,glyph,fg:on?INK:MUTED,bd:on?INK:'transparent',bg:on?'#0A0A0B':'transparent',go:()=>this.setState({tab:key,screen,sortOpen:false})};
+    }));
+
+    const barMap={
+      vault:{index:'[ 02 / 10 ] Хранилище',title:isDecoy?'Хранилище':'Хранилище',back:false,action:'Блокировка',fn:()=>this.setState({screen:'lock',pw:'',lockError:false})},
+      detail:{index:'Хранилище / Запись',title:sel.title,back:true,action:'Изменить',fn:()=>this.setState({ed:{...sel},prev:'detail',screen:'editor',inlineGen:false})},
+      editor:{index:'[ 04 / 10 ] Редактор',title:ed.id?'Изменение':'Новая запись',back:true,action:'Сохранить',fn:()=>this.saveRef&&this.saveRef()},
+      gen:{index:'[ 05 / 10 ] Генератор',title:'Генератор',back:false,action:'',fn:null},
+      health:{index:'[ 06 / 10 ] Здоровье',title:'Здоровье хранилища',back:false,action:'',fn:null},
+      settings:{index:'[ 07 / 10 ] Настройки',title:'Настройки',back:false,action:'',fn:null},
+      trash:{index:'Настройки / Корзина',title:'Корзина',back:true,action:'',fn:null},
+      folders:{index:'Настройки / Папки',title:'Папки',back:true,action:'',fn:null}
+    };
+    const bar=barMap[scr]||barMap.vault;
+
+    const saveItem=()=>{
+      if(!ed.title){this.setState(s=>({ed:{...(s.ed||ed),_err:true}}));return;}
+      const sc=this.pwScore(ed.p||'');
+      this.setState(s=>{
+        const exists=s.items.some(i=>i.id===ed.id);
+        const rec={...ed,s:sc,d:ed.d===0?0:(ed.d||0),id:ed.id||('n'+Date.now())};
+        delete rec._err;
+        return{
+          items:exists?s.items.map(i=>i.id===rec.id?rec:i):[rec,...s.items],
+          screen:s.prev==='health'?'health':'vault',ed:null,inlineGen:false,
+          fixed:s.prev==='health'?s.fixed+1:s.fixed
+        };
+      });
+      this.showToast('Сохранено · синхронизация в очереди','SYNC');
+    };
+    this.saveRef=saveItem;
+
+    return{
+      jumps,tabs,
+      swatches:[{name:'black',hex:'#000000'},{name:'surface',hex:'#0A0A0B'},{name:'surfaceAlt',hex:'#121214'},{name:'hairline',hex:HAIR},{name:'textMuted',hex:MUTED},{name:'critical',hex:CRIT},{name:'high',hex:HIGH},{name:'medium',hex:MED},{name:'low',hex:LOW}],
+
+      isLock:T('lock'),isOnboard:T('onboarding'),
+      inApp:['vault','detail','editor','gen','health','settings','trash','folders'].includes(scr),
+      isVault:T('vault'),isDetail:T('detail'),isEditor:T('editor'),isGen:T('gen'),
+      isHealth:T('health'),isSettings:T('settings'),isTrash:T('trash'),isFolders:T('folders'),
+      showFab:T('vault'),
+
+      barIndex:bar.index,barTitle:bar.title,showBack:bar.back,
+      barActionShow:!!bar.action,barActionLabel:bar.action,barAction:bar.fn||(()=>{}),
+
+      pw:st.pw,setPw:e=>this.setState({pw:e.target.value,lockError:false}),
+      lockError:st.lockError,attempts:st.attempts,attemptsColor:st.attempts<3?CRIT:MUTED,
+      shakeAnim:st.lockError?'mono-shake .3s ease-out':'none',
+      unlock:()=>{
+        const p=st.pw.trim();
+        const reset={screen:'vault',tab:'vault',pw:'',lockError:false,attempts:3,sel:null,q:'',typeF:[],stateF:[]};
+        if(p==='0000')this.setState({...reset,vault:'DECOY',items:DECOY_ITEMS.slice()});
+        else if(p==='1234'||p.length>=8)this.setState({...reset,vault:'MAIN',items:MAIN_ITEMS.slice()});
+        else this.setState(s=>({lockError:true,attempts:Math.max(0,s.attempts-1)}));
+      },
+      unlockBio:()=>this.setState({vault:'MAIN',items:MAIN_ITEMS.slice(),screen:'vault',tab:'vault',pw:'',lockError:false}),
+      goOnboard:e=>{e.preventDefault();this.setState({screen:'onboarding',ob:0});},
+
+      obStep:'0'+(st.ob+1),
+      obBars:bl(obLabels.map((label,i)=>({label,bg:i===st.ob?'#0A0A0B':'transparent',fg:i<=st.ob?INK:'#3a3a40'}))),
+      ob0:st.ob===0,ob1:st.ob===1,ob2:st.ob===2,ob3:st.ob===3,
+      obPw:st.obPw,setObPw:e=>this.setState({obPw:e.target.value}),
+      obStrengthBars:bars4(obScore),obStrengthColor:riskColor(obScore),obStrengthLabel:st.obPw?riskLabel(obScore):'—',
+      obEntropyText:st.obPw?Math.round(st.obPw.length*4.7)+' БИТ':'0 БИТ',
+      obReqs,obBtnBg:obOk?INK:'#1a1a1d',obBtnFg:obOk?'#000':MUTED,
+      obNext:()=>{if(st.ob===1&&!obOk)return;if(st.ob===2&&!st.recoveryChecked){this.showToast('Подтвердите, что сохранили ключ','');return;}this.setState(s=>({ob:Math.min(3,s.ob+1)}));},
+      toggleRecovery:()=>this.setState(s=>({recoveryChecked:!s.recoveryChecked})),
+      recBorder:st.recoveryChecked?INK:HAIR,recBg:st.recoveryChecked?INK:'transparent',recMark:st.recoveryChecked?'✓':'',
+      recPanelBg:st.recoveryChecked?'#0A0A0B':'transparent',
+      recBtnBg:st.recoveryChecked?INK:'#1a1a1d',recBtnFg:st.recoveryChecked?'#000':MUTED,
+      finishOnboard:()=>this.setState({screen:'vault',tab:'vault',vault:'MAIN',items:MAIN_ITEMS.slice()}),
+
+      visibleCount:list.length+' / '+items.length,
+      q:st.q,setQ:e=>this.setState({q:e.target.value}),
+      chips,sortOpts,sortOpen:st.sortOpen,sortBg:st.sortOpen?'#121214':'transparent',
+      toggleSort:()=>this.setState(s=>({sortOpen:!s.sortOpen})),
+      groups,hasResults:list.length>0,noResults:list.length===0,
+      emptyTitle:q?'Ничего не найдено':'Ничего не подходит',
+      emptySub:q?'По запросу «'+st.q+'» записей нет':'Снимите часть фильтров, чтобы увидеть записи',
+      resetFilters:()=>this.setState({q:'',typeF:[],stateF:[]}),
+      syncColor:isDecoy?MUTED:(st.settings.sync?LOW:HIGH),
+      syncText:isDecoy?'[ LOCAL ONLY ]':(st.settings.sync?'[ SYNCED · 2 MIN AGO ]':'[ OFFLINE · 3 PENDING ]'),
+      lock:()=>this.setState({screen:'lock',pw:'',lockError:false,sortOpen:false}),
+      back:()=>this.setState(s=>({screen:s.prev==='health'?'health':s.prev==='detail'?'detail':s.prev==='settings'?'settings':'vault'})),
+      newItem:()=>this.setState({ed:{type:'LOGIN',title:'',u:'',p:'',url:'',note:'',f:'Работа',tags:[]},prev:'vault',screen:'editor',inlineGen:false}),
+
+      selTitle:sel.title,selUrl:sel.url||TYPE_RU[sel.type],selTypeLabel:TYPE_RU[sel.type],selGlyph:GLYPH[sel.type],
+      selFields:bb(fields),selTags:sel.tags||[],
+      selHasTotp:!!sel.totp,totpCode:code.slice(0,3)+' '+code.slice(3),totpLeft:left,
+      totpColor:left<=5?CRIT:INK,totpOffset:(106.8*(30-left)/30).toFixed(1),
+      selBarW:sel.s+'%',selColor:riskColor(sel.s),selStrengthLabel:riskLabel(sel.s),selScore:sel.s,
+      selStrengthNote:(dups.has(sel.p)?'Повторяется в других записях · ':'')+'изменён '+ago(sel.d)+' назад',
+      revealLabel:st.reveal?'Скрыть':'Показать',
+      togglePwReveal:()=>this.setState(s=>({reveal:!s.reveal})),
+      selHistory:bb([{date:'12.03.26',reason:'GENERATED'},{date:'04.11.25',reason:'MANUAL'},{date:'21.06.25',reason:'CONFLICT'}]),
+      openEditor:()=>this.setState({ed:{...sel},prev:'detail',screen:'editor',inlineGen:false}),
+      deleteSel:()=>{
+        this.setState(s=>({items:s.items.filter(i=>i.id!==sel.id),trash:[{id:sel.id,title:sel.title,when:'сегодня',left:30},...s.trash],screen:'vault'}));
+        this.showToast('«'+sel.title+'» перемещена в корзину','Отменить');
+      },
+      toastShare:()=>this.showToast('Ключ записи завёрнут на публичный ключ получателя','X25519'),
+
+      edTitle:ed.title,setEdTitle:setEd('title'),
+      edTitleError:!!(st.ed&&st.ed._err&&!ed.title),
+      edTitleBorder:(st.ed&&st.ed._err&&!ed.title)?CRIT:HAIR,
+      edUser:ed.u,setEdUser:setEd('u'),
+      edUrl:ed.url||'',setEdUrl:setEd('url'),
+      edPw:ed.p,setEdPw:setEd('p'),edNote:ed.note||'',setEdNote:setEd('note'),
+      edStrengthBars:bars4(edScore),
+      typeOpts:bl(['LOGIN','CARD','NOTE','IDENTITY'].map(t=>({label:TYPE_RU[t],bg:ed.type===t?INK:'transparent',fg:ed.type===t?'#000':MUTED,pick:()=>this.setState(s=>({ed:{...(s.ed||ed),type:t}}))}))),
+      folderOpts:FOLDERS.map(f=>({label:f,bg:ed.f===f?INK:'transparent',fg:ed.f===f?'#000':MUTED,bd:ed.f===f?INK:HAIR,pick:()=>this.setState(s=>({ed:{...(s.ed||ed),f}}))})),
+      tagOpts:ALL_TAGS.map(t=>{
+        const on=(ed.tags||[]).includes(t);
+        return{label:t,bg:on?INK:'transparent',fg:on?'#000':MUTED,bd:on?INK:HAIR,
+          pick:()=>this.setState(s=>{const e2=s.ed||ed,cur=e2.tags||[];return{ed:{...e2,tags:cur.includes(t)?cur.filter(x=>x!==t):[...cur,t]}};})};
+      }),
+      inlineGen:st.inlineGen,inlineGenLabel:st.inlineGen?'Скрыть генератор':'Генератор',
+      toggleInlineGen:()=>this.setState(s=>({inlineGen:!s.inlineGen})),
+      regenInto:()=>{const p=this.makePass(st.genLen,st.sets);this.setState(s=>({ed:{...(s.ed||ed),p,s:this.pwScore(p),d:0}}));this.showToast('Пароль сгенерирован · '+st.genLen+' символов','');},
+      saveItem,
+      toastCustom:()=>this.showToast('Произвольное поле добавлено в custom_fields','JSON'),
+
+      genTabs:bl([['pass','Пароль'],['phrase','Фраза'],['pin','PIN']].map(([k,label])=>({label,bg:st.genTab===k?'#0A0A0B':'transparent',fg:st.genTab===k?INK:MUTED,bb:st.genTab===k?INK:'transparent',
+        pick:()=>this.regenerate({genTab:k,genLen:k==='pass'?20:k==='phrase'?5:6})}))),
+      genValue:st.genValue||'—',genIsPass:st.genTab==='pass',genSets,
+      genSetsBorder:st.genTab==='pass'?HAIR2:'transparent',
+      genKindLabel:st.genTab==='pass'?'RANDOM.SECURE':st.genTab==='phrase'?'EFF WORDLIST':'PIN',
+      genLen:st.genLen,genMin:4,genMax:st.genTab==='pass'?64:st.genTab==='phrase'?7:12,
+      genLenLabel:st.genTab==='phrase'?'Количество слов':st.genTab==='pin'?'Количество цифр':'Длина',
+      setGenLen:e=>this.regenerate({genLen:Number(e.target.value)}),
+      regen:()=>{this.setState(s=>({genValue:this.genFor(s.genTab,s.genLen,s.sets),genHistory:bb([{v:s.genValue},...s.genHistory.map(h=>({v:h.v}))].slice(0,6))}));},
+      genBits,genColor:riskColor(Math.min(100,genBits)),
+      genCrack:genBits<40?'минуты':genBits<60?'месяцы':genBits<80?'тысячи лет':'> вселенная',
+      genHistory:st.genHistory.length?st.genHistory:bb([{v:'7hQ#mR4$pXz9!wLt'},{v:'кобальт-маяк-иней-рубеж'},{v:'481902'}]),
+      bits:st.bits,bitsW:Math.round(st.bits/256*100)+'%',entropyRef:this.entropyRef,
+
+      healthScore:score,healthColor:riskColor(score),healthOffset:(238.8*(1-score/100)).toFixed(1),
+      healthVerdict:score<50?'требует внимания':score<75?'есть что починить':'в порядке',
+      healthBars:buckets.map(b=>({label:b.label,n:b.n,color:b.color,h:Math.max(2,Math.round(b.n/maxB*88))+'px'})),
+      statCells:bl([
+        {label:'Слабых',n:weak,color:weak?CRIT:INK},
+        {label:'Повторов',n:dupN,color:dupN?CRIT:INK},
+        {label:'Старых',n:old,color:old?HIGH:INK},
+        {label:'Утечек',n:leaked,color:leaked?CRIT:INK}
+      ]),
+      problems,problemsCount:problems.length,duressWarn:!isDecoy&&st.settings.duressOn,
+
+      settingsGroups,vaultLabel:isDecoy?'Локальный профиль · без синхронизации':'Основное хранилище · синхронизируется',
+      trash:bb(st.trash.map(t=>({...t,restore:()=>{this.setState(s=>({trash:s.trash.filter(x=>x.id!==t.id)}));this.showToast('«'+t.title+'» восстановлена','');},purge:()=>{this.setState(s=>({trash:s.trash.filter(x=>x.id!==t.id)}));this.showToast('Удалено навсегда','');}}))),
+      trashEmpty:st.trash.length===0,
+      folderTree,toastFolder:()=>this.showToast('Новая папка · вложенность через parent_id',''),
+
+      toast:st.toast,toastAction:st.toastAction,hasToast:!!st.toast,toastHasAction:!!st.toastAction,
+      toastCopy:()=>this.showToast('Скопировано · буфер очистится через 30 с','30 С'),
+      toastPdf:()=>this.showToast('Ключ восстановления сохранён в PDF',''),
+      toastRestore:()=>this.showToast('Пароль откатён из истории','')
+    };
+  }
+}
+
+</script>
+</body>
+</html>

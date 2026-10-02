@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Знак MONOLITH: плита, рассечённая наискось, верх сдвинут,
+  из разреза высыпаются пиксели. Острые углы, белое на чёрном.
+  Один источник: иконка приложения берёт этот же файл через inset.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="68dp"
+    android:height="68dp"
+    android:viewportWidth="68"
+    android:viewportHeight="68">
+
+    <!-- Координаты нарисованы в сетке 108 и сдвинуты к краю рамки. -->
+    <group
+        android:translateX="-24"
+        android:translateY="-20">
+
+        <!-- Верх плиты, сдвинутый влево -->
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M34,20H66V46L34,58Z" />
+
+        <!-- Низ плиты -->
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M38,63L70,51V88H38Z" />
+
+        <!-- Осколки -->
+        <path
+            android:fillColor="#F5F5F5"
+            android:pathData="M72,44h5v5h-5z M79,40h4v4h-4z M76,50h3v3h-3z M85,45h3v3h-3z M90,39h2v2h-2z M29,60h4v4h-4z M24,63h3v3h-3z" />
+    </group>
+</vector>

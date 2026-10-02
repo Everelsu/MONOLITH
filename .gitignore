@@ -1,0 +1,22 @@
+# Сборка
+*.iml
+.gradle/
+.kotlin/
+build/
+/local.properties
+.cxx/
+/captures
+*.apk
+*.aab
+
+# Android Studio / IntelliJ
+.idea/
+*.hprof
+
+# Ключи подписи — в репозиторий не попадают никогда
+*.jks
+*.keystore
+
+# Системное
+.DS_Store
+Thumbs.db

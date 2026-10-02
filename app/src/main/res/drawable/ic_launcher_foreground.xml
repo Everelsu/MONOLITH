@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Иконка: знак из ic_monolith_mark с отступом 26 % с каждой стороны.
+  Так самая дальняя точка знака остаётся в безопасном круге 66 dp,
+  и лаунчер не срежет ни угол плиты, ни осколки при любой маске.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_monolith_mark"
+    android:inset="26%" />
