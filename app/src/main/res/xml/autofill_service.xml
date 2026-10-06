@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Описание сервиса автозаполнения для системы.
+  Подсказки в полосе клавиатуры (Android 11+) включены: это быстрее,
+  чем выпадающий список под полем.
+-->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="app.monolith.MainActivity"
+    android:supportsInlineSuggestions="true" />

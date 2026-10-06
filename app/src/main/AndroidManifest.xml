@@ -42,6 +42,34 @@
             </intent-filter>
         </activity>
 
+        <!--
+          Автозаполнение. Сервис привязывает только система (BIND_AUTOFILL_SERVICE),
+          окно — внутреннее: его открывают строки автозаполнения, а не другие
+          приложения. Из «недавних» оно исключено, чтобы не висеть там отдельно.
+        -->
+        <service
+            android:name=".autofill.MonolithAutofillService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+
+        <activity
+            android:name=".autofill.AutofillActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Monolith"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- Экран сканера ZXing: своя тема, чтобы не тянуть светлый фон. -->
         <activity
             android:name="com.journeyapps.barcodescanner.CaptureActivity"

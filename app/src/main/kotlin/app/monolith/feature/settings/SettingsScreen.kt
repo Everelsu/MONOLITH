@@ -1,5 +1,9 @@
 package app.monolith.feature.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.view.autofill.AutofillManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.monolith.BuildConfig
 import app.monolith.core.security.BiometricAvailability
@@ -169,7 +174,10 @@ fun SettingsScreen(
                 }
             }
 
-            SectionHeader(title = "Список", index = 3)
+            SectionHeader(title = "Автозаполнение", index = 3)
+            AutofillCard()
+
+            SectionHeader(title = "Список", index = 4)
             MonoCard {
                 ListRow(
                     headline = "Порядок по умолчанию",
@@ -198,7 +206,7 @@ fun SettingsScreen(
             }
 
             if (state.syncAllowed) {
-                SectionHeader(title = "Синхронизация", index = 4)
+                SectionHeader(title = "Синхронизация", index = 5)
                 MonoCard {
                     SwitchRow(
                         headline = "Синхронизировать",
@@ -242,6 +250,49 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             )
         }
+    }
+}
+
+/**
+ * Автозаполнение: включено ли и куда идти, чтобы включить.
+ *
+ * Состояние перечитывается при возврате на экран: включают его в системных
+ * настройках, и без этого строка показывала бы старое.
+ */
+@Composable
+private fun AutofillCard() {
+    val context = LocalContext.current
+    val manager = remember { context.getSystemService(AutofillManager::class.java) }
+    var enabled by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        enabled = runCatching { manager?.hasEnabledAutofillServices() == true }.getOrDefault(false)
+        onPauseOrDispose { }
+    }
+    MonoCard {
+        ListRow(
+            headline = if (enabled) "Включено" else "Подставлять пароли в другие приложения",
+            supporting = if (enabled) {
+                "MONOLITH предлагает логин и пароль в формах входа. Сменить сервис можно в настройках телефона"
+            } else {
+                "Логин и пароль появятся под полем входа и над клавиатурой. Нажмите и выберите MONOLITH"
+            },
+            icon = MonoIcons.Key,
+            trailing = { ValueText(if (enabled) "ВКЛ" else "ВЫКЛ") },
+            onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + context.packageName)),
+                    )
+                }
+            },
+            showChevron = true,
+            showDivider = true,
+        )
+        ListRow(
+            headline = "В Chrome — отдельный переключатель",
+            supporting = "Chrome → Настройки → Сервисы автозаполнения → «С помощью другого сервиса»",
+            icon = MonoIcons.Search,
+        )
     }
 }
 
