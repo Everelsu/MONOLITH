@@ -164,6 +164,20 @@ class CredentialMatcherTest {
     }
 
     @Test
+    fun `пароль чужого сайта помечается как подозрительный`() {
+        val vk = login(url = "https://vk.com")
+
+        // Похожий адрес — классический фишинг: предупреждаем.
+        assertThat(CredentialMatcher.isForeignSite(vk, FillTarget(chrome, "vk-login.ru"))).isTrue()
+        // Тот же сайт с поддоменом — всё в порядке.
+        assertThat(CredentialMatcher.isForeignSite(vk, FillTarget(chrome, "m.vk.com"))).isFalse()
+        // Запись без сайта — просто привязываем, сравнивать не с чем.
+        assertThat(CredentialMatcher.isForeignSite(login(url = null), FillTarget(chrome, "vk-login.ru"))).isFalse()
+        // Не браузер — адрес не проверить, решает привязка к приложению.
+        assertThat(CredentialMatcher.isForeignSite(vk, FillTarget("com.some.app", "vk-login.ru"))).isFalse()
+    }
+
+    @Test
     fun `избранное и свежее — выше`() {
         val target = FillTarget(chrome, "example.com")
         val old = login(id = "old", url = "example.com", updatedAt = 1)

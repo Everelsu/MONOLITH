@@ -17,6 +17,18 @@
         android:name="android.hardware.camera"
         android:required="false" />
 
+    <!--
+      Android 11+ прячет чужие приложения. Автозаполнению нужно название
+      приложения, которое просит пароль («ВКонтакте», а не com.vkontakte.android),
+      а для этого — видеть приложения с иконкой на рабочем столе.
+    -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".MonolithApp"
         android:allowBackup="false"

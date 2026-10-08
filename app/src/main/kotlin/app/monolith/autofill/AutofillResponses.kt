@@ -6,12 +6,15 @@ import android.app.assist.AssistStructure
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.Bundle
+import android.service.autofill.CustomDescription
 import android.service.autofill.Dataset
 import android.service.autofill.FillResponse
 import android.service.autofill.InlinePresentation
 import android.service.autofill.SaveInfo
+import android.util.Log
 import android.view.View
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
@@ -28,7 +31,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * Что знает запрос автозаполнения: форма и куда её подставлять.
  *
  * Передаётся в окно разблокировки через Intent, поэтому разложено на
- * Parcelable-поля: `AutofillId` и спецификации подсказок клавиатуры.
+ * Parcelable-поля.
  */
 data class FillRequestInfo(
     val username: AutofillId?,
@@ -79,9 +82,14 @@ data class FillRequestInfo(
 /**
  * Сборка ответов системе автозаполнения.
  *
- * Вся работа с устаревающими API платформы собрана здесь: `Dataset.Builder`
- * с `RemoteViews` помечен устаревшим в Android 13, но новый `Presentations`
- * недоступен ниже, а `minSdk` — 26.
+ * Каждая строка отдаётся в двух видах, а какой показать, решает система:
+ * * **подсказка в полосе клавиатуры** (Android 11+, если клавиатура её
+ *   просит) — её оформляет клавиатура, от нас текст и знак MONOLITH;
+ * * **выпадающий список под полем** — его рисуем мы целиком: шапка
+ *   «MONOLITH · ДЛЯ …», знак у каждой строки, капс Trispace у действий.
+ *
+ * `Dataset.Builder` с `RemoteViews` помечен устаревшим в Android 13, но новый
+ * `Presentations` недоступен ниже, а `minSdk` — 26.
  */
 @Suppress("DEPRECATION")
 object AutofillResponses {
@@ -108,41 +116,67 @@ object AutofillResponses {
     /** Хранилище заперто: одна строка «Разблокировать», под ней окно входа. */
     fun locked(context: Context, info: FillRequestInfo): FillResponse =
         FillResponse.Builder()
+            .withHeader(context, info)
             .addDataset(
-                actionDataset(context, info, Mode.UNLOCK, "Разблокировать MONOLITH", info.target.displayName, inlineIndex = 0),
+                actionDataset(
+                    context, info, Mode.UNLOCK, R.drawable.ic_autofill_lock,
+                    title = "Разблокировать MONOLITH",
+                    subtitle = "Пароли для ${info.target.label(context)} появятся после входа",
+                    inline = InlineText("MONOLITH", "Разблокировать", 0),
+                ),
             )
-            .withSave(info)
+            .withSave(context, info)
             .build()
 
-    /** Хранилище открыто: подходящие записи и «Найти в MONOLITH…» последней строкой. */
+    /**
+     * Хранилище открыто: подходящие записи и «Найти в MONOLITH…» последней строкой.
+     *
+     * @param maxInline сколько подсказок клавиатура готова показать; 0 — не просит.
+     */
     fun unlocked(context: Context, info: FillRequestInfo, matches: List<Item>, maxInline: Int): FillResponse {
-        val builder = FillResponse.Builder()
+        val builder = FillResponse.Builder().withHeader(context, info)
         val shown = matches.filter { canFill(info, it) }.take(MAX_DATASETS)
+        // Последнее место в полосе клавиатуры — под «Найти», остальные — записям.
+        fun slot(index: Int) = index.takeIf { it < maxInline - 1 }
         shown.forEachIndexed { index, item ->
-            val inlineIndex = index.takeIf { it < maxInline - 1 }
             builder.addDataset(
                 if (item.hasTotp) {
-                    actionDataset(context, info, Mode.TOTP, item.title, item.username.orEmpty(), inlineIndex, item.id)
+                    // Запись с 2FA открывает окно: подставить и скопировать код.
+                    // Выглядит как обычная запись, только с меткой «2FA».
+                    authDataset(
+                        context, info, presentation(context, item, totp = true), Mode.TOTP,
+                        inline = slot(index)?.let { InlineText(item.title, item.username.orEmpty(), it) },
+                        itemId = item.id,
+                    )
                 } else {
-                    dataset(context, info, item, inlineIndex)
+                    dataset(context, info, item, slot(index))
                 },
             )
         }
         builder.addDataset(
             actionDataset(
-                context, info, Mode.PICK, "Найти в MONOLITH…",
-                if (matches.isEmpty()) "Нет записей для ${info.target.displayName}" else "Другая запись",
-                inlineIndex = minOf(shown.size, maxInline - 1).takeIf { it >= 0 },
+                context, info, Mode.PICK, R.drawable.ic_autofill_search,
+                title = "Найти в MONOLITH…",
+                subtitle = if (matches.isEmpty()) {
+                    "Для ${info.target.label(context)} записей нет — выбрать вручную"
+                } else {
+                    "Другая запись из хранилища"
+                },
+                inline = minOf(shown.size, maxInline - 1).takeIf { it >= 0 }
+                    ?.let { InlineText("MONOLITH", "Найти запись", it) },
             ),
         )
-        return builder.withSave(info).build()
+        return builder.withSave(context, info).build()
     }
 
     /** Набор значений одной записи. Возвращается и окном разблокировки. */
     fun dataset(context: Context, info: FillRequestInfo, item: Item, inlineIndex: Int? = null): Dataset {
-        val presentation = presentation(context, item.title, item.username.orEmpty())
-        val builder = Dataset.Builder(presentation)
-        inline(context, info, inlineIndex, item.title, item.username.orEmpty())?.let(builder::setInlinePresentation)
+        val builder = Dataset.Builder(presentation(context, item, totp = item.hasTotp))
+            // Идентификатор — id записи: по истории выбора сервис узнаёт,
+            // какой пароль подставили, и учитывает его в «Сначала частые».
+            .setId(item.id)
+        inlineIndex?.let { inline(context, info, InlineText(item.title, item.username.orEmpty(), it)) }
+            ?.let(builder::setInlinePresentation)
         info.username?.let { id -> item.username?.let { builder.setValue(id, AutofillValue.forText(it)) } }
         item.password?.let { password -> info.passwords.forEach { builder.setValue(it, AutofillValue.forText(password)) } }
         return builder.build()
@@ -163,16 +197,40 @@ object AutofillResponses {
         context: Context,
         info: FillRequestInfo,
         mode: Mode,
+        icon: Int,
         title: String,
         subtitle: String,
-        inlineIndex: Int?,
+        inline: InlineText?,
+    ): Dataset = authDataset(context, info, actionPresentation(context, icon, title, subtitle), mode, inline)
+
+    private fun authDataset(
+        context: Context,
+        info: FillRequestInfo,
+        presentation: RemoteViews,
+        mode: Mode,
+        inline: InlineText?,
         itemId: String? = null,
     ): Dataset {
-        val builder = Dataset.Builder(presentation(context, title, subtitle))
-        inline(context, info, inlineIndex, title, subtitle)?.let(builder::setInlinePresentation)
+        val builder = Dataset.Builder(presentation)
+        inline?.let { inline(context, info, it) }?.let(builder::setInlinePresentation)
         info.ids.forEach { builder.setValue(it, null) }
         builder.setAuthentication(intentSender(context, info, mode, itemId))
         return builder.build()
+    }
+
+    /**
+     * Шапка списка: «MONOLITH · ДЛЯ VK.COM».
+     *
+     * Без неё строки под чужим полем выглядели частью чужого приложения,
+     * и было непонятно, откуда взялись пароли. Шапку система умеет с Android 9;
+     * на 8.x источник видно по знаку в каждой строке.
+     */
+    private fun FillResponse.Builder.withHeader(context: Context, info: FillRequestInfo): FillResponse.Builder {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return this
+        // Шапка — украшение: если прошивка её не примет, подсказки важнее.
+        return runCatching { setHeader(header(context, "· для ${info.target.label(context)}")) }
+            .onFailure { Log.w(MonolithAutofillService.TAG, "Шапка не принята", it) }
+            .getOrDefault(this)
     }
 
     /**
@@ -180,8 +238,11 @@ object AutofillResponses {
      *
      * Только с Android 9: там сервис может открыть своё окно в ответ на
      * сохранение. На 8.x подтвердить, куда сохранять, было бы негде.
+     * Вместо системной строки «Сохранить в …?» — наша полоса
+     * «MONOLITH · СОХРАНИТЬ ВХОД ДЛЯ AVITO»: окно сохранения система рисует
+     * сама, и без неё было бы непонятно, кто предлагает сохранить пароль.
      */
-    private fun FillResponse.Builder.withSave(info: FillRequestInfo): FillResponse.Builder {
+    private fun FillResponse.Builder.withSave(context: Context, info: FillRequestInfo): FillResponse.Builder {
         setClientState(info.toBundle())
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || info.passwords.isEmpty()) return this
         val type = if (info.username != null) SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD else SaveInfo.SAVE_DATA_TYPE_PASSWORD
@@ -190,6 +251,13 @@ object AutofillResponses {
             // Форма входа обычно исчезает после «Войти» — тогда и предлагаем.
             .setFlags(SaveInfo.FLAG_SAVE_ON_ALL_VIEWS_INVISIBLE)
             .setDescription("Сохранить в MONOLITH?")
+            .apply {
+                runCatching {
+                    setCustomDescription(
+                        CustomDescription.Builder(header(context, "· сохранить вход для ${info.target.label(context)}")).build(),
+                    )
+                }.onFailure { Log.w(MonolithAutofillService.TAG, "Полоса сохранения не принята", it) }
+            }
             .build()
         return setSaveInfo(save)
     }
@@ -208,28 +276,59 @@ object AutofillResponses {
 
     // ── Внешний вид строк ───────────────────────────────────────────────────
 
-    private fun presentation(context: Context, title: String, subtitle: String): RemoteViews =
+    /** Полоса-заголовок: знак, «MONOLITH» и приписка капсом. */
+    private fun header(context: Context, caption: String): RemoteViews =
+        RemoteViews(context.packageName, R.layout.autofill_header).apply {
+            setTextViewText(R.id.autofill_header_target, caption.uppercase())
+        }
+
+    /** Строка записи: знак MONOLITH, название, логин, метка «2FA». */
+    private fun presentation(context: Context, item: Item, totp: Boolean): RemoteViews =
         RemoteViews(context.packageName, R.layout.autofill_dataset).apply {
+            val subtitle = item.username.orEmpty()
+            setTextViewText(R.id.autofill_title, item.title)
+            setTextViewText(R.id.autofill_subtitle, subtitle)
+            setViewVisibility(R.id.autofill_subtitle, if (subtitle.isEmpty()) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.autofill_tag, if (totp) View.VISIBLE else View.GONE)
+            setContentDescription(R.id.autofill_title, "MONOLITH: ${item.title}")
+        }
+
+    /** Строка-действие: линейная иконка и подпись капсом. */
+    private fun actionPresentation(context: Context, icon: Int, title: String, subtitle: String): RemoteViews =
+        RemoteViews(context.packageName, R.layout.autofill_action).apply {
+            setImageViewResource(R.id.autofill_icon, icon)
             setTextViewText(R.id.autofill_title, title)
             setTextViewText(R.id.autofill_subtitle, subtitle)
             setViewVisibility(R.id.autofill_subtitle, if (subtitle.isEmpty()) View.GONE else View.VISIBLE)
         }
 
-    /** Подсказка в полосе клавиатуры (Android 11+), если клавиатура её просит. */
+    /** Текст подсказки в полосе клавиатуры и её место в полосе. */
+    private data class InlineText(val title: String, val subtitle: String, val index: Int)
+
+    /**
+     * Подсказка в полосе клавиатуры (Android 11+), если клавиатура её просит.
+     *
+     * Иконка — силуэт знака, а не знак на плашке: клавиатура перекрашивает
+     * иконку в один цвет, и плашка превращалась в белый квадрат. Силуэт
+     * после перекраски остаётся знаком. Серый по умолчанию — на случай
+     * клавиатуры, которая не перекрашивает: виден и на светлой, и на тёмной.
+     */
     @SuppressLint("RestrictedApi")
-    private fun inline(context: Context, info: FillRequestInfo, index: Int?, title: String, subtitle: String): InlinePresentation? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || index == null || info.inlineSpecs.isEmpty()) return null
-        val spec = info.inlineSpecs[minOf(index, info.inlineSpecs.lastIndex)]
+    private fun inline(context: Context, info: FillRequestInfo, text: InlineText): InlinePresentation? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || info.inlineSpecs.isEmpty()) return null
+        val spec = info.inlineSpecs[minOf(text.index, info.inlineSpecs.lastIndex)]
         if (!UiVersions.getVersions(spec.style).contains(UiVersions.INLINE_UI_VERSION_1)) return null
         // Долгое нажатие на подсказку открывает приложение — так клавиатура
         // показывает, от кого она.
         val attribution = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
+        val icon = Icon.createWithResource(context, R.drawable.ic_monolith_mark).setTint(INLINE_ICON_TINT)
         val content = InlineSuggestionUi.newContentBuilder(attribution)
-            .setTitle(title)
-            .apply { if (subtitle.isNotEmpty()) setSubtitle(subtitle) }
-            .setContentDescription("MONOLITH: $title")
+            .setStartIcon(icon)
+            .setTitle(text.title)
+            .apply { if (text.subtitle.isNotEmpty()) setSubtitle(text.subtitle) }
+            .setContentDescription("MONOLITH: ${text.title}")
             .build()
         return InlinePresentation(content.slice, spec, false)
     }
@@ -280,8 +379,21 @@ object AutofillResponses {
 
     /** Больше строк в выпадающем списке только мешают выбрать. */
     private const val MAX_DATASETS = 5
+
+    /** Серый знака в подсказке клавиатуры — TextSecondary палитры. */
+    private const val INLINE_ICON_TINT = 0xFF9A9AA1.toInt()
 }
 
-/** Подпись цели для людей: сайт или пакет приложения. */
+/** Подпись цели без доступа к системе: сайт или пакет. С контекстом — [label]. */
 val FillTarget.displayName: String
     get() = trustedDomain?.let(CredentialMatcher::baseDomain) ?: packageName
+
+/** Название приложения, которое просит пароль: «Авито», а не `com.avito.android`. */
+fun FillTarget.appLabel(context: Context): String = runCatching {
+    val pm = context.packageManager
+    pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+}.getOrNull()?.takeIf(String::isNotBlank) ?: packageName
+
+/** Подпись цели для людей: проверенный браузером сайт или название приложения. */
+fun FillTarget.label(context: Context): String =
+    trustedDomain?.let(CredentialMatcher::baseDomain) ?: appLabel(context)

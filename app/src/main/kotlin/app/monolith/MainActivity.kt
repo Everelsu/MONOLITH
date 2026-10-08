@@ -14,6 +14,7 @@ import app.monolith.core.security.AutoLockController
 import app.monolith.core.security.IncognitoKeyboard
 import app.monolith.core.security.ScreenGuard
 import app.monolith.data.settings.SettingsStore
+import app.monolith.ui.components.PixelReveal
 import app.monolith.ui.navigation.MonolithNavHost
 import app.monolith.ui.theme.MonolithTheme
 import com.journeyapps.barcodescanner.ScanContract
@@ -53,21 +54,25 @@ class MainActivity : FragmentActivity() {
             }
 
             MonolithTheme {
-                IncognitoKeyboard {
-                    MonolithNavHost(
-                        onScanQr = {
-                            scanLauncher.launch(
-                                ScanOptions().apply {
-                                    setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                                    setPrompt("Наведите камеру на QR-код двухфакторной защиты")
-                                    setBeepEnabled(false)
-                                    setOrientationLocked(true)
-                                },
-                            )
-                        },
-                        scannedOtpAuth = scannedOtpAuth,
-                        onScanConsumed = { scannedOtpAuth = null },
-                    )
+                // Холодный старт: системный сплэш со знаком переходит в первый
+                // кадр с тем же знаком, и экран рассыпается по клеткам.
+                PixelReveal(key = Unit, mark = true, durationMillis = 520) {
+                    IncognitoKeyboard {
+                        MonolithNavHost(
+                            onScanQr = {
+                                scanLauncher.launch(
+                                    ScanOptions().apply {
+                                        setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                                        setPrompt("Наведите камеру на QR-код двухфакторной защиты")
+                                        setBeepEnabled(false)
+                                        setOrientationLocked(true)
+                                    },
+                                )
+                            },
+                            scannedOtpAuth = scannedOtpAuth,
+                            onScanConsumed = { scannedOtpAuth = null },
+                        )
+                    }
                 }
             }
         }

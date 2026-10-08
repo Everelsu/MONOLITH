@@ -70,6 +70,28 @@ object CredentialMatcher {
         }
     }
 
+    /**
+     * Сайты, к которым привязана запись, — регистрируемые домены.
+     *
+     * Нужны, чтобы предупредить: пароль от `vk.com` собираются подставить
+     * на `vk-login.ru`. Так выглядит фишинг, и ручной выбор записи — ровно
+     * то место, где его пропускают.
+     */
+    fun sitesOf(item: Item): List<String> =
+        links(item).mapNotNull(::hostOf).map(::baseDomain).distinct()
+
+    /**
+     * Сайт формы не совпадает ни с одним сайтом записи.
+     *
+     * `false`, если запись ни к какому сайту не привязана или форма не
+     * в браузере: тогда сравнивать не с чем, и это обычная привязка.
+     */
+    fun isForeignSite(item: Item, target: FillTarget): Boolean {
+        val domain = target.trustedDomain?.let(::baseDomain) ?: return false
+        val sites = sitesOf(item)
+        return sites.isNotEmpty() && domain !in sites
+    }
+
     private fun links(item: Item): List<String> =
         listOfNotNull(item.url) + item.customFields.map(CustomField::value).filter { value ->
             value.startsWith("androidapp://") || value.startsWith("http://") || value.startsWith("https://")

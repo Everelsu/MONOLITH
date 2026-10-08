@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+: системный сплэш вместо иконки в круге на сером — знак
+  MONOLITH на чистом чёрном. Дальше приложение подхватывает его своим
+  первым кадром и рассыпает по клеткам (PixelReveal).
+-->
+<resources>
+    <style name="Theme.Monolith" parent="android:Theme.Material.NoActionBar">
+        <!-- Цвет карточки в «недавних» при FLAG_SECURE; см. values/themes.xml. -->
+        <item name="android:colorBackground">#FF000000</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">#FF000000</item>
+        <item name="android:windowBackground">#FF000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowSplashScreenBackground">#FF000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">#FF000000</item>
+    </style>
+</resources>

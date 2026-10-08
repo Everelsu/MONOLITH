@@ -11,11 +11,23 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +54,7 @@ import app.monolith.core.security.IncognitoKeyboard
 import app.monolith.core.security.ScreenGuard
 import app.monolith.data.repository.ItemRepository
 import app.monolith.data.settings.SettingsStore
+import app.monolith.domain.model.AuditEventType
 import app.monolith.domain.model.Item
 import app.monolith.domain.model.ItemType
 import app.monolith.domain.model.PasswordChangeReason
@@ -54,6 +67,9 @@ import app.monolith.ui.components.FieldKind
 import app.monolith.ui.components.ListRow
 import app.monolith.ui.components.MonoButton
 import app.monolith.ui.components.MonoCard
+import app.monolith.ui.components.MonoDialog
+import app.monolith.ui.components.MonoDivider
+import app.monolith.ui.components.MonoIconButton
 import app.monolith.ui.components.MonoTextField
 import app.monolith.ui.components.MonoTopBar
 import app.monolith.ui.components.Monogram
@@ -62,6 +78,7 @@ import app.monolith.ui.components.SwitchRow
 import app.monolith.ui.icons.MonoIcons
 import app.monolith.ui.theme.Dimens
 import app.monolith.ui.theme.MonoColors
+import app.monolith.ui.theme.MonoType
 import app.monolith.ui.theme.MonolithTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -180,6 +197,11 @@ class AutofillViewModel @Inject constructor(
 
     suspend fun find(id: String): Item? = items.find(id)
 
+    /** Подстановка — тоже использование: запись поднимется в «Сначала частые». */
+    suspend fun recordFill(item: Item) {
+        runCatching { items.record(AuditEventType.AUTOFILL, item.id) }
+    }
+
     /** Привязывает запись к сайту или приложению, если она ещё не привязана. */
     suspend fun link(item: Item, target: FillTarget): Item {
         val linked = CredentialMatcher.withLink(item, target)
@@ -227,8 +249,14 @@ private fun AutofillRoot(
 
     if (!unlocked) {
         // Тот же экран входа, что в приложении: отпечаток, счётчик попыток,
-        // восстановление. Добавлять аккаунт отсюда незачем.
-        LockScreen(onUnlocked = {}, onAddAccount = onCancel)
+        // восстановление. Сверху — полоса «для кого»: без неё окно выглядело
+        // как обычный запуск MONOLITH, и было непонятно, зачем оно открылось.
+        Column(modifier = Modifier.fillMaxSize().background(MonoColors.Background)) {
+            RequestStrip(target = info.target, mode = mode)
+            Box(modifier = Modifier.weight(1f).consumeWindowInsets(WindowInsets.statusBars)) {
+                LockScreen(onUnlocked = {}, onAddAccount = onCancel)
+            }
+        }
         return
     }
 
@@ -242,6 +270,7 @@ private fun AutofillRoot(
             if (viewModel.copyTotp(item)) {
                 Toast.makeText(context, "Код 2FA скопирован — вставьте его следующим шагом", Toast.LENGTH_LONG).show()
             }
+            viewModel.recordFill(item)
             onFill(AutofillResponses.dataset(context, info, item))
         }
     }
@@ -281,20 +310,45 @@ private fun PickerScreen(
         if (autoFillSingle && matches.size == 1) fill(matches.single()) else showList = true
     }
 
-    val pick: (Item) -> Unit = { item ->
+    val context = LocalContext.current
+    var suspicious by remember { mutableStateOf<Item?>(null) }
+
+    val fillChosen: (Item) -> Unit = { item ->
         scope.launch {
             val chosen = if (rememberChoice && !CredentialMatcher.matches(item, target)) viewModel.link(item, target) else item
             fill(chosen)
         }
     }
+    // Пароль от одного сайта на форму другого — так выглядит фишинг.
+    // Ручной выбор из «Все записи» — ровно то место, где его пропускают.
+    val pick: (Item) -> Unit = { item ->
+        if (CredentialMatcher.isForeignSite(item, target)) suspicious = item else fillChosen(item)
+    }
+
+    suspicious?.let { item ->
+        MonoDialog(
+            title = "Другой сайт",
+            text = "Запись «${item.title}» сохранена для ${CredentialMatcher.sitesOf(item).joinToString()}, " +
+                "а пароль просит ${target.label(context)}. Если адрес похож, но не совпадает, — это может быть " +
+                "поддельная страница. Подставляйте, только если уверены.",
+            confirmLabel = "Всё равно подставить",
+            danger = true,
+            onConfirm = {
+                suspicious = null
+                fillChosen(item)
+            },
+            onDismiss = { suspicious = null },
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize().background(MonoColors.Background).navigationBarsPadding().imePadding()) {
-        MonoTopBar(title = "Выбрать запись", overline = "Автозаполнение / ${target.displayName}", onBack = onCancel)
+        MonoTopBar(title = "Выбрать запись", overline = "Автозаполнение / ${target.label(context)}", onBack = onCancel)
         val logins = all
         if (!showList || logins == null) return@Column
 
         val lists = viewModel.lists(logins, target, query)
         Column(modifier = Modifier.padding(horizontal = Dimens.Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            RequestCard(target)
             MonoTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -340,11 +394,114 @@ private fun PickerScreen(
 private fun PickRow(item: Item, onClick: () -> Unit) {
     ListRow(
         headline = item.title,
-        supporting = item.username?.takeIf(String::isNotBlank) ?: item.url,
+        supporting = listOfNotNull(
+            item.username?.takeIf(String::isNotBlank),
+            CredentialMatcher.sitesOf(item).firstOrNull(),
+        ).joinToString(" · ").ifEmpty { null },
         leading = { Monogram(text = item.title) },
         onClick = onClick,
         showDivider = true,
     )
+}
+
+/** Строка «метка — значение», как поля в карточке записи. */
+@Composable
+private fun CredentialRow(label: String, value: String, action: (@Composable () -> Unit)? = null) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label.uppercase(),
+            style = MonoType.Overline,
+            color = MonoColors.TextTertiary,
+            modifier = Modifier.width(84.dp),
+        )
+        Text(
+            text = value,
+            style = MonoType.Code,
+            color = MonoColors.TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+        )
+        action?.invoke()
+    }
+}
+
+/**
+ * Панель «ЗАПРОС»: кто просит пароль и можно ли верить адресу.
+ *
+ * Окно открывается поверх чужого приложения, и без этой панели было
+ * непонятно, откуда пришёл запрос и куда уйдёт пароль.
+ */
+@Composable
+private fun RequestCard(target: FillTarget) {
+    val context = LocalContext.current
+    val app = remember(target) { target.appLabel(context) }
+    val untrustedPage = target.webDomain != null && target.trustedDomain == null
+    MonoCard(
+        title = "Запрос",
+        trailing = when {
+            target.trustedDomain != null -> "САЙТ ПРОВЕРЕН"
+            untrustedPage -> "АДРЕС НЕ ПРОВЕРЕН"
+            else -> "ПРИЛОЖЕНИЕ"
+        },
+        trailingColor = when {
+            target.trustedDomain != null -> MonoColors.Low
+            untrustedPage -> MonoColors.High
+            else -> MonoColors.TextTertiary
+        },
+    ) {
+        ListRow(
+            headline = target.label(context),
+            supporting = when {
+                target.trustedDomain != null -> "Сайт в $app — адрес подтверждён браузером"
+                untrustedPage -> "Страница внутри $app. Её адрес не проверить, поэтому записи подбираются по приложению"
+                else -> "Приложение · ${target.packageName}"
+            },
+            supportingColor = if (untrustedPage) MonoColors.High else MonoColors.TextTertiary,
+            leading = { Monogram(text = target.label(context), size = 32.dp) },
+        )
+    }
+}
+
+/**
+ * Полоса над экраном входа: зачем открылось окно и для кого пароль.
+ */
+@Composable
+private fun RequestStrip(target: FillTarget, mode: AutofillResponses.Mode) {
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxWidth().background(MonoColors.Surface).statusBarsPadding()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(modifier = Modifier.size(5.dp).background(MonoColors.TextPrimary))
+            Text(
+                text = when (mode) {
+                    AutofillResponses.Mode.SAVE -> "Сохранить вход для ${target.label(context)}"
+                    else -> "Автозаполнение для ${target.label(context)}"
+                }.uppercase(),
+                style = MonoType.Overline,
+                color = MonoColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            text = if (mode == AutofillResponses.Mode.SAVE) {
+                "Войдите в хранилище, чтобы сохранить пароль."
+            } else {
+                "Войдите в хранилище — после этого пароль подставится сам."
+            },
+            style = MonoType.Caption,
+            color = MonoColors.TextSecondary,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+        )
+        MonoDivider()
+    }
 }
 
 @Composable
@@ -356,10 +513,11 @@ private fun SaveScreen(
 ) {
     val credentials = remember { PendingSave.credentials.also { PendingSave.credentials = null } }
     val all by viewModel.loaded.collectAsStateWithLifecycle()
-    var title by remember { mutableStateOf(target.displayName) }
-    var saving by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var title by remember { mutableStateOf(target.label(context)) }
+    var saving by remember { mutableStateOf(false) }
+    var revealed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     if (credentials == null) {
         LaunchedEffect(Unit) { onCancel() }
@@ -394,14 +552,28 @@ private fun SaveScreen(
         .sortedByDescending { it.username != null && it.username == credentials.username }
 
     Column(modifier = Modifier.fillMaxSize().background(MonoColors.Background).navigationBarsPadding().imePadding()) {
-        MonoTopBar(title = "Сохранить вход", overline = "Автозаполнение / ${target.displayName}", onBack = onCancel)
+        MonoTopBar(title = "Сохранить вход", overline = "Автозаполнение / ${target.label(context)}", onBack = onCancel)
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Dimens.Gutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MonoCard {
-                ListRow(headline = credentials.username ?: "Без логина", supporting = "Логин", showDivider = true)
-                ListRow(headline = "•".repeat(minOf(credentials.password.length, 16)), supporting = "Пароль")
+            RequestCard(target)
+
+            // Что именно ввели в чужую форму — проверить до сохранения.
+            MonoCard(title = "Введено") {
+                CredentialRow(label = "Логин", value = credentials.username ?: "—")
+                MonoDivider(color = MonoColors.OutlineSoft)
+                CredentialRow(
+                    label = "Пароль",
+                    value = if (revealed) credentials.password else "•".repeat(minOf(credentials.password.length, 16)),
+                ) {
+                    MonoIconButton(
+                        icon = if (revealed) MonoIcons.EyeOff else MonoIcons.Eye,
+                        contentDescription = if (revealed) "Скрыть пароль" else "Показать пароль",
+                        onClick = { revealed = !revealed },
+                        iconSize = 18.dp,
+                    )
+                }
             }
 
             if (matches.isNotEmpty()) {

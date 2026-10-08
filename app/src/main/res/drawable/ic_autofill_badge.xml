@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Знак MONOLITH на чёрной плашке — для чужих экранов.
+
+  Подсказки автозаполнения рисуются поверх чужих приложений и в полосе
+  клавиатуры, где фон бывает и светлым: белый знак без подложки там бы
+  пропал. Плашка с хайрлайном читается на любом фоне и сразу говорит,
+  откуда пришла подсказка.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="68"
+    android:viewportHeight="68">
+
+    <path
+        android:fillColor="#FF000000"
+        android:strokeColor="#FF3F3F46"
+        android:strokeWidth="2"
+        android:pathData="M1,1H67V67H1Z" />
+
+    <group
+        android:pivotX="34"
+        android:pivotY="34"
+        android:scaleX="0.62"
+        android:scaleY="0.62">
+        <!-- Тот же знак, что ic_monolith_mark: координаты в сетке 108, сдвинуты к рамке. -->
+        <group
+            android:translateX="-24"
+            android:translateY="-20">
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M34,20H66V46L34,58Z" />
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M38,63L70,51V88H38Z" />
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M72,44h5v5h-5z M79,40h4v4h-4z M76,50h3v3h-3z M85,45h3v3h-3z M90,39h2v2h-2z M29,60h4v4h-4z M24,63h3v3h-3z" />
+        </group>
+    </group>
+</vector>

@@ -4,11 +4,15 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
 import android.service.autofill.FillCallback
+import android.service.autofill.FillEventHistory
 import android.service.autofill.FillRequest
+import android.service.autofill.FillResponse
 import android.service.autofill.SaveCallback
 import android.service.autofill.SaveRequest
+import android.util.Log
 import app.monolith.core.crypto.VaultSession
 import app.monolith.data.repository.ItemRepository
+import app.monolith.domain.model.AuditEventType
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,41 +56,93 @@ class MonolithAutofillService : AutofillService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    /**
+     * Запрос подсказок для чужой формы.
+     *
+     * Любая ошибка здесь роняла бы весь процесс приложения — сервис живёт
+     * в нём же. Поэтому всё обёрнуто: при сбое — запись в лог с тегом
+     * [TAG] и пустой ответ, чужое приложение просто не получит подсказок.
+     */
     override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
-        val structure = request.fillContexts.lastOrNull()?.structure ?: return callback.onSuccess(null)
-        val packageName = structure.activityComponent.packageName
-        // Своё приложение не заполняем: в нём пароли и так под рукой.
-        if (packageName == this.packageName) return callback.onSuccess(null)
-
-        val (fields, domain) = AutofillResponses.read(structure)
-        val form = FormParser.parse(fields) ?: return callback.onSuccess(null)
-
-        val inline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) request.inlineSuggestionsRequest else null
-        val info = FillRequestInfo(
-            username = form.username?.id,
-            passwords = form.passwords.map { it.id },
-            target = FillTarget(packageName, domain),
-            inlineSpecs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) inline?.inlinePresentationSpecs.orEmpty() else emptyList(),
+        val info = try {
+            parse(request)
+        } catch (error: Exception) {
+            Log.e(TAG, "Не удалось разобрать форму", error)
+            null
+        }
+        if (info == null) return callback.onSuccess(null)
+        Log.i(
+            TAG,
+            "Запрос: ${info.target.packageName} сайт=${info.target.webDomain} логин=${info.username != null} " +
+                "паролей=${info.passwords.size} клавиатура=${info.inlineSpecs.size} открыто=${session.isUnlocked}",
         )
 
         if (!session.isUnlocked) {
-            callback.onSuccess(AutofillResponses.locked(this, info))
+            callback.onSuccess(respond("заперто") { AutofillResponses.locked(this, info) })
             return
         }
 
+        val maxInline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            request.inlineSuggestionsRequest?.maxSuggestionCount ?: 0
+        } else {
+            0
+        }
+        val selected = selectedSinceLastRequest()
         val job = scope.launch {
-            val response = runCatching {
-                val matches = CredentialMatcher.rank(items.listAll(), info.target)
-                val maxInline = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) inline?.maxSuggestionCount ?: 0 else 0
-                AutofillResponses.unlocked(this@MonolithAutofillService, info, matches, maxInline)
-            }
-            // Хранилище закрылось посреди запроса — значит, как заперто.
-            callback.onSuccess(response.getOrElse { AutofillResponses.locked(this@MonolithAutofillService, info) })
+            selected.forEach { itemId -> runCatching { items.record(AuditEventType.AUTOFILL, itemId) } }
+            val matches = runCatching { CredentialMatcher.rank(items.listAll(), info.target) }
+                // Хранилище закрылось посреди запроса — значит, как заперто.
+                .getOrElse { return@launch callback.onSuccess(respond("заперто") { AutofillResponses.locked(this@MonolithAutofillService, info) }) }
+            Log.i(TAG, "Подходящих записей: ${matches.size}")
+            callback.onSuccess(respond("открыто") { AutofillResponses.unlocked(this@MonolithAutofillService, info, matches, maxInline) })
         }
         cancellationSignal.setOnCancelListener { job.cancel() }
     }
 
+    /** Форма из запроса или `null`, если заполнять нечего. */
+    private fun parse(request: FillRequest): FillRequestInfo? {
+        val structure = request.fillContexts.lastOrNull()?.structure ?: return null
+        val packageName = structure.activityComponent.packageName
+        // Своё приложение не заполняем: в нём пароли и так под рукой.
+        if (packageName == this.packageName) return null
+
+        val (fields, domain) = AutofillResponses.read(structure)
+        val form = FormParser.parse(fields)
+        if (form == null) {
+            Log.i(TAG, "В $packageName нет полей логина и пароля (полей: ${fields.size})")
+            return null
+        }
+        return FillRequestInfo(
+            username = form.username?.id,
+            passwords = form.passwords.map { it.id },
+            target = FillTarget(packageName, domain),
+            inlineSpecs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                request.inlineSuggestionsRequest?.inlinePresentationSpecs.orEmpty()
+            } else {
+                emptyList()
+            },
+        )
+    }
+
+    /** Собирает ответ; если сборка упала — пишет в лог и отвечает «подсказок нет». */
+    private inline fun respond(state: String, build: () -> FillResponse): FillResponse? =
+        try {
+            build()
+        } catch (error: Exception) {
+            Log.e(TAG, "Не удалось собрать ответ ($state)", error)
+            null
+        }
+
     override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
+        try {
+            save(request, callback)
+        } catch (error: Exception) {
+            Log.e(TAG, "Не удалось подготовить сохранение", error)
+            callback.onSuccess()
+        }
+    }
+
+    private fun save(request: SaveRequest, callback: SaveCallback) {
         val info = FillRequestInfo.from(request.clientState)
         val structure = request.fillContexts.lastOrNull()?.structure
         if (info == null || structure == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
@@ -110,8 +166,27 @@ class MonolithAutofillService : AutofillService() {
         callback.onSuccess(AutofillResponses.intentSender(this, info, AutofillResponses.Mode.SAVE))
     }
 
+    /**
+     * Какие записи подставили из прошлого ответа.
+     *
+     * Строку под чужим полем система подставляет сама, сервису об этом не
+     * сообщает — только в истории, которую отдаёт на следующем запросе.
+     * Идентификатор набора — id записи ([AutofillResponses.dataset]).
+     */
+    private fun selectedSinceLastRequest(): List<String> =
+        runCatching {
+            fillEventHistory?.events.orEmpty()
+                .filter { it.type == FillEventHistory.Event.TYPE_DATASET_SELECTED }
+                .mapNotNull { it.datasetId }
+        }.getOrDefault(emptyList())
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        /** Тег в Logcat: `tag:MonolithAutofill`. Значения полей сюда не пишутся. */
+        const val TAG = "MonolithAutofill"
     }
 }

@@ -99,7 +99,7 @@ interface ItemDao {
           CASE WHEN :sort = 'STRENGTH_ASC'  THEN strength_score END ASC,
           CASE WHEN :sort = 'USAGE_DESC'    THEN (
             SELECT COUNT(*) FROM audit_event a
-            WHERE a.item_id = item.id AND a.type IN ('VIEW', 'COPY')
+            WHERE a.item_id = item.id AND a.type IN ('VIEW', 'COPY', 'AUTOFILL')
           ) END DESC,
           title_lower ASC
         """,

@@ -23,6 +23,9 @@ enum class AuditEventType {
      */
     DURESS,
     SYNC,
+
+    /** Запись подставлена автозаполнением в чужое приложение или сайт. */
+    AUTOFILL,
     ;
 
     companion object {

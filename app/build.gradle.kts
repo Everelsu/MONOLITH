@@ -144,7 +144,7 @@ dependencies {
     implementation(libs.bouncycastle)
     implementation(libs.androidx.security.crypto)
     implementation(libs.androidx.biometric)
-    // Подсказки автозаполнения прямо в полосе клавиатуры (Android 11+).
+    // Подсказки автозаполнения в полосе клавиатуры (Android 11+).
     implementation(libs.androidx.autofill)
 
     // Синхронизация

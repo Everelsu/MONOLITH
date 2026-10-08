@@ -37,6 +37,13 @@ object ScreenGuard {
         val window = activity.window
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
 
+        // Android 13+: система вообще не снимает окно для «недавних» и рисует
+        // там свою заглушку. Часть прошивок показывает её как тёмную карточку
+        // с перечёркнутым глазом — так выглядят банковские приложения.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activity.setRecentsScreenshotEnabled(false)
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             window.setHideOverlayWindows(true)
         } else {

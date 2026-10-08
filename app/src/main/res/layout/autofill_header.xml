@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Шапка выпадающего списка автозаполнения (Android 9+).
+
+  Полоса-заголовок в языке приложения: знак, «MONOLITH» капсом Trispace
+  и для кого подсказки — сайт или приложение. Отвечает на вопрос «откуда
+  эти пароли?» ещё до того, как человек прочитал строки.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#FF000000"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_autofill_badge" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="9dp"
+            android:fontFamily="@font/trispace"
+            android:letterSpacing="0.16"
+            android:text="MONOLITH"
+            android:textColor="#FFF5F5F5"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/autofill_header_target"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/trispace"
+            android:letterSpacing="0.14"
+            android:maxLines="1"
+            android:textColor="#FF6E6E75"
+            android:textSize="10sp" />
+    </LinearLayout>
+
+    <!-- Хайрлайн. FrameLayout, а не View: голый View в RemoteViews запрещён. -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#FF232326" />
+</LinearLayout>

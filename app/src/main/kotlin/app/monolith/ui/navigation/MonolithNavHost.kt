@@ -3,7 +3,6 @@ package app.monolith.ui.navigation
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
@@ -48,6 +47,7 @@ import app.monolith.feature.vault.VaultScreen
 import app.monolith.ui.MessageHost
 import app.monolith.ui.components.BottomBarItem
 import app.monolith.ui.components.MonoBottomBar
+import app.monolith.ui.components.PixelReveal
 import app.monolith.ui.theme.MonoColors
 
 /**
@@ -125,18 +125,24 @@ fun MonolithNavHost(
         },
         snackbarHost = { MessageHost(viewModel.messages, snackbarState, Modifier.imePadding()) },
     ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = startDestination,
+        // Переход между экранами — «прогрузка по квадратам»: новый экран
+        // закрыт сеткой клеток, и они гаснут волной. Встроенные переходы
+        // NavHost выключены, чтобы не спорить с этим эффектом. Ключ — запись
+        // стека, а не маршрут: карточка одной записи сменяется карточкой другой
+        // тоже с переходом. Нижняя навигация в клетки не попадает.
+        PixelReveal(
+            key = backStackEntry?.id,
             modifier = Modifier
                 .padding(padding)
                 .consumeWindowInsets(padding),
-            // Переход — короткое растворение. Сдвиги экранов на тёмном фоне
-            // выглядят как мерцание и ничего не сообщают.
-            enterTransition = { fadeIn(tween(ENTER_MILLIS)) },
-            exitTransition = { fadeOut(tween(EXIT_MILLIS)) },
-            popEnterTransition = { fadeIn(tween(ENTER_MILLIS)) },
-            popExitTransition = { fadeOut(tween(EXIT_MILLIS)) },
+        ) {
+        NavHost(
+            navController = navController,
+            startDestination = startDestination,
+            enterTransition = { EnterTransition.None },
+            exitTransition = { ExitTransition.None },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { ExitTransition.None },
         ) {
             composable(Routes.LOCK, enterTransition = { EnterTransition.None }, exitTransition = { ExitTransition.None }) {
                 LockScreen(
@@ -225,6 +231,7 @@ fun MonolithNavHost(
                 )
             }
         }
+        }
     }
 }
 
@@ -276,6 +283,3 @@ private fun NavHostController.navigateToTopLevel(destination: TopLevelDestinatio
         restoreState = true
     }
 }
-
-private const val ENTER_MILLIS = 160
-private const val EXIT_MILLIS = 120

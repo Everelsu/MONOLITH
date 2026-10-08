@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Знак на системном сплэше Android 12+.
+
+  Холст сплэша — 240 dp, видимая часть — круг 160 dp. Знак занимает 96 dp
+  по центру: ровно столько же, сколько на первом кадре приложения
+  (PixelReveal, SPLASH_MARK), поэтому системная заставка переходит
+  в рассыпание по клеткам без скачка.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+
+    <group
+        android:scaleX="1.41176"
+        android:scaleY="1.41176"
+        android:translateX="72"
+        android:translateY="72">
+        <!-- Тот же знак, что ic_monolith_mark, в его сетке 68. -->
+        <group
+            android:translateX="-24"
+            android:translateY="-20">
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M34,20H66V46L34,58Z" />
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M38,63L70,51V88H38Z" />
+            <path
+                android:fillColor="#FFF5F5F5"
+                android:pathData="M72,44h5v5h-5z M79,40h4v4h-4z M76,50h3v3h-3z M85,45h3v3h-3z M90,39h2v2h-2z M29,60h4v4h-4z M24,63h3v3h-3z" />
+        </group>
+    </group>
+</vector>
