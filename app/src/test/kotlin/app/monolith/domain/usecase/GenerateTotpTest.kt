@@ -74,6 +74,34 @@ class GenerateTotpTest {
         assertThat(GenerateTotp.isValidSecret("")).isFalse()
         assertThat(GenerateTotp.isValidSecret(rfcSecret)).isTrue()
     }
+
+    @Test
+    fun `параметры из сохранённой ссылки otpauth важнее значений по умолчанию`() {
+        val field = "otpauth://totp/Example?secret=$rfcSecret&digits=8"
+
+        assertThat(GenerateTotp.isValidSecret(field)).isTrue()
+        assertThat(totp(field, 59_000).code).isEqualTo("94287082")
+    }
+
+    @Test
+    fun `код Steam — пять знаков своего алфавита`() {
+        val field = "steam://$rfcSecret"
+
+        val code = totp(field, 59_000).code
+
+        assertThat(GenerateTotp.isValidSecret(field)).isTrue()
+        assertThat(code).matches("[23456789BCDFGHJKMNPQRTVWXY]{5}")
+        assertThat(totp(field, 59_000).code).isEqualTo(code)
+        assertThat(GenerateTotp.isValidSecret("steam://")).isFalse()
+    }
+
+    @Test
+    fun `нулевой период из чужой ссылки не роняет генератор`() {
+        val uri = OtpAuthUri.parse("otpauth://totp/X?secret=$rfcSecret&period=0&digits=99")
+
+        assertThat(uri!!.periodSeconds).isEqualTo(GenerateTotp.DEFAULT_PERIOD)
+        assertThat(uri.digits).isEqualTo(GenerateTotp.DEFAULT_DIGITS)
+    }
 }
 
 /** Base32 — тем же алфавитом, что используют все генераторы 2FA. */

@@ -227,7 +227,7 @@ fun ItemEditorScreen(
                     value = draft.totpSecret,
                     onValueChange = viewModel::setTotpSecret,
                     label = "Код 2FA",
-                    placeholder = "Секрет или ссылка otpauth://",
+                    placeholder = "Секрет, otpauth:// или steam://",
                     kind = FieldKind.Plain,
                     imeAction = ImeAction.Next,
                     isError = state.totpError,

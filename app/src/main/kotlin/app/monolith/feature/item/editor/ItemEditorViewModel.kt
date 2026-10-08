@@ -183,7 +183,9 @@ class ItemEditorViewModel @Inject constructor(
         }
         draft.update { current ->
             current.copy(
-                totpSecret = parsed.secret,
+                // Нестандартные цифры, период или алгоритм живут только в
+                // ссылке: от одного секрета коды получились бы неверными.
+                totpSecret = if (parsed.isDefault) parsed.secret else raw.trim(),
                 title = current.title.ifBlank { parsed.issuer.orEmpty() },
                 username = current.username.ifBlank { parsed.account.orEmpty() },
             )
