@@ -202,4 +202,15 @@ class CredentialMatcherTest {
         isFavorite = favorite, createdAt = 0, updatedAt = updatedAt, passwordUpdatedAt = 0,
         deletedAt = deletedAt, revision = 0, isDirty = false,
     )
+
+    @Test
+    fun `браузерам режима совместимости верим насчёт адреса`() {
+        // Тест запускается из каталога модуля app.
+        val xml = java.io.File("src/main/res/xml/autofill_service.xml").readText()
+        val compat = Regex("""android:name="([^"]+)"""").findAll(xml).map { it.groupValues[1] }.toList()
+
+        assertThat(compat).isNotEmpty()
+        assertThat(compat).isInOrder()
+        assertThat(CredentialMatcher.KNOWN_BROWSERS).containsAtLeastElementsIn(compat)
+    }
 }

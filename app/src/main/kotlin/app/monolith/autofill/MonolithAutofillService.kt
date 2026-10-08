@@ -121,6 +121,7 @@ class MonolithAutofillService : AutofillService() {
             } else {
                 emptyList()
             },
+            compatMode = (request.flags and FillRequest.FLAG_COMPATIBILITY_MODE_REQUEST) != 0,
         )
     }
 

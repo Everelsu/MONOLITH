@@ -39,6 +39,11 @@ data class FillRequestInfo(
     val target: FillTarget,
     /** Как рисовать подсказки в полосе клавиатуры; пусто — клавиатура их не просит. */
     val inlineSpecs: List<InlinePresentationSpec> = emptyList(),
+    /**
+     * Форму собрала система через спецвозможности (старый браузер).
+     * Пароль там виден только точками — сохранять его нельзя.
+     */
+    val compatMode: Boolean = false,
 ) {
     val ids: List<AutofillId> get() = listOfNotNull(username) + passwords
 
@@ -47,6 +52,7 @@ data class FillRequestInfo(
         putParcelableArrayListExtra(EXTRA_PASSWORDS, ArrayList(passwords))
         putExtra(EXTRA_PACKAGE, target.packageName)
         putExtra(EXTRA_DOMAIN, target.webDomain)
+        putExtra(EXTRA_COMPAT, compatMode)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             putParcelableArrayListExtra(EXTRA_INLINE_SPECS, ArrayList(inlineSpecs))
         }
@@ -60,6 +66,7 @@ data class FillRequestInfo(
         private const val EXTRA_PACKAGE = "autofill.package"
         private const val EXTRA_DOMAIN = "autofill.domain"
         private const val EXTRA_INLINE_SPECS = "autofill.inline"
+        private const val EXTRA_COMPAT = "autofill.compat"
 
         @Suppress("DEPRECATION")
         fun from(extras: Bundle?): FillRequestInfo? {
@@ -74,6 +81,7 @@ data class FillRequestInfo(
                 } else {
                     emptyList()
                 },
+                compatMode = extras.getBoolean(EXTRA_COMPAT),
             )
         }
     }
@@ -241,10 +249,11 @@ object AutofillResponses {
      * Вместо системной строки «Сохранить в …?» — наша полоса
      * «MONOLITH · СОХРАНИТЬ ВХОД ДЛЯ AVITO»: окно сохранения система рисует
      * сама, и без неё было бы непонятно, кто предлагает сохранить пароль.
+     * В режиме совместимости не предлагаем: вместо пароля пришли бы точки.
      */
     private fun FillResponse.Builder.withSave(context: Context, info: FillRequestInfo): FillResponse.Builder {
         setClientState(info.toBundle())
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || info.passwords.isEmpty()) return this
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || info.passwords.isEmpty() || info.compatMode) return this
         val type = if (info.username != null) SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD else SaveInfo.SAVE_DATA_TYPE_PASSWORD
         val save = SaveInfo.Builder(type, info.passwords.toTypedArray())
             .apply { info.username?.let { setOptionalIds(arrayOf(it)) } }
