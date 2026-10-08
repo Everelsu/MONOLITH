@@ -27,6 +27,12 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Включено ли в браузере «Автозаполнение с помощью другого сервиса»:
+             BrowserAutofillMode. -->
+        <package android:name="com.android.chrome" />
+        <package android:name="com.chrome.beta" />
+        <package android:name="com.brave.browser" />
+        <package android:name="com.vivaldi.browser" />
     </queries>
 
     <application

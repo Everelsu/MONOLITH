@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.monolith.BuildConfig
+import app.monolith.autofill.BrowserAutofillMode
 import app.monolith.core.security.BiometricAvailability
 import app.monolith.data.local.dao.ItemSort
 import app.monolith.data.settings.AutoLockTimeout
@@ -55,6 +57,9 @@ import app.monolith.ui.icons.MonoIcons
 import app.monolith.ui.theme.Dimens
 import app.monolith.ui.theme.MonoColors
 import app.monolith.ui.theme.MonoType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Настройки.
@@ -257,16 +262,21 @@ fun SettingsScreen(
  * Автозаполнение: включено ли и куда идти, чтобы включить.
  *
  * Состояние перечитывается при возврате на экран: включают его в системных
- * настройках, и без этого строка показывала бы старое.
+ * настройках и в настройках браузера, и без этого строки показывали бы старое.
  */
 @Composable
 private fun AutofillCard() {
     val context = LocalContext.current
     val manager = remember { context.getSystemService(AutofillManager::class.java) }
     var enabled by remember { mutableStateOf(false) }
+    var browsers by remember { mutableStateOf(emptyList<BrowserAutofillMode.Status>()) }
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         enabled = runCatching { manager?.hasEnabledAutofillServices() == true }.getOrDefault(false)
-        onPauseOrDispose { }
+        val job = scope.launch {
+            browsers = withContext(Dispatchers.IO) { BrowserAutofillMode.statuses(context) }
+        }
+        onPauseOrDispose { job.cancel() }
     }
     MonoCard {
         ListRow(
@@ -286,13 +296,29 @@ private fun AutofillCard() {
                 }
             },
             showChevron = true,
-            showDivider = true,
+            showDivider = browsers.isNotEmpty(),
         )
-        ListRow(
-            headline = "В Chrome — отдельный переключатель",
-            supporting = "Chrome → Настройки → Сервисы автозаполнения → «С помощью другого сервиса»",
-            icon = MonoIcons.Search,
-        )
+        // Chrome, Brave, Vivaldi: свой переключатель внутри браузера.
+        browsers.forEachIndexed { index, browser ->
+            ListRow(
+                headline = browser.name,
+                supporting = if (browser.enabled) {
+                    "Пускает MONOLITH к формам входа"
+                } else {
+                    "Пароли подставляет сам браузер. Нажмите и выберите «С помощью другого сервиса»"
+                },
+                icon = MonoIcons.Search,
+                trailing = { ValueText(if (browser.enabled) "ВКЛ" else "ВЫКЛ") },
+                onClick = {
+                    runCatching { context.startActivity(BrowserAutofillMode.settingsIntent(browser.packageName)) }
+                        .recoverCatching {
+                            context.packageManager.getLaunchIntentForPackage(browser.packageName)?.let(context::startActivity)
+                        }
+                },
+                showChevron = true,
+                showDivider = index < browsers.lastIndex,
+            )
+        }
     }
 }
 
