@@ -74,7 +74,8 @@ class MonolithAutofillService : AutofillService() {
         Log.i(
             TAG,
             "Запрос: ${info.target.packageName} сайт=${info.target.webDomain} логин=${info.username != null} " +
-                "паролей=${info.passwords.size} клавиатура=${info.inlineSpecs.size} открыто=${session.isUnlocked}",
+                "паролей=${info.passwords.size} код=${info.otp != null} " +
+                "клавиатура=${info.inlineSpecs.size} открыто=${session.isUnlocked}",
         )
 
         if (!session.isUnlocked) {
@@ -122,6 +123,7 @@ class MonolithAutofillService : AutofillService() {
                 emptyList()
             },
             compatMode = (request.flags and FillRequest.FLAG_COMPATIBILITY_MODE_REQUEST) != 0,
+            otp = form.otp?.id,
         )
     }
 

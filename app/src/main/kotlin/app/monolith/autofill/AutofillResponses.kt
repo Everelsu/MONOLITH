@@ -25,6 +25,7 @@ import androidx.autofill.inline.v1.InlineSuggestionUi
 import app.monolith.MainActivity
 import app.monolith.R
 import app.monolith.domain.model.Item
+import app.monolith.domain.usecase.GenerateTotp
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -44,8 +45,10 @@ data class FillRequestInfo(
      * Пароль там виден только точками — сохранять его нельзя.
      */
     val compatMode: Boolean = false,
+    /** Поле кода 2FA. */
+    val otp: AutofillId? = null,
 ) {
-    val ids: List<AutofillId> get() = listOfNotNull(username) + passwords
+    val ids: List<AutofillId> get() = listOfNotNull(username) + passwords + listOfNotNull(otp)
 
     fun writeTo(intent: Intent): Intent = intent.apply {
         putExtra(EXTRA_USERNAME, username)
@@ -53,6 +56,7 @@ data class FillRequestInfo(
         putExtra(EXTRA_PACKAGE, target.packageName)
         putExtra(EXTRA_DOMAIN, target.webDomain)
         putExtra(EXTRA_COMPAT, compatMode)
+        putExtra(EXTRA_OTP, otp)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             putParcelableArrayListExtra(EXTRA_INLINE_SPECS, ArrayList(inlineSpecs))
         }
@@ -67,6 +71,7 @@ data class FillRequestInfo(
         private const val EXTRA_DOMAIN = "autofill.domain"
         private const val EXTRA_INLINE_SPECS = "autofill.inline"
         private const val EXTRA_COMPAT = "autofill.compat"
+        private const val EXTRA_OTP = "autofill.otp"
 
         @Suppress("DEPRECATION")
         fun from(extras: Bundle?): FillRequestInfo? {
@@ -82,6 +87,7 @@ data class FillRequestInfo(
                     emptyList()
                 },
                 compatMode = extras.getBoolean(EXTRA_COMPAT),
+                otp = extras.getParcelable(EXTRA_OTP),
             )
         }
     }
@@ -122,9 +128,9 @@ object AutofillResponses {
     // ── Ответы ──────────────────────────────────────────────────────────────
 
     /** Хранилище заперто: одна строка «Разблокировать», под ней окно входа. */
-    fun locked(context: Context, info: FillRequestInfo): FillResponse =
-        FillResponse.Builder()
-            .withHeader(context, info)
+    fun locked(context: Context, info: FillRequestInfo): FillResponse {
+        val builder = FillResponse.Builder().withHeader(context, info)
+        return builder
             .addDataset(
                 actionDataset(
                     context, info, Mode.UNLOCK, R.drawable.ic_autofill_lock,
@@ -135,6 +141,7 @@ object AutofillResponses {
             )
             .withSave(context, info)
             .build()
+    }
 
     /**
      * Хранилище открыто: подходящие записи и «Найти в MONOLITH…» последней строкой.
@@ -187,13 +194,24 @@ object AutofillResponses {
             ?.let(builder::setInlinePresentation)
         info.username?.let { id -> item.username?.let { builder.setValue(id, AutofillValue.forText(it)) } }
         item.password?.let { password -> info.passwords.forEach { builder.setValue(it, AutofillValue.forText(password)) } }
+        // Код считается в момент выбора: записи с 2FA подставляются через
+        // окно (Mode.TOTP), поэтому код не успевает устареть в ответе.
+        info.otp?.let { id -> otpCode(item)?.let { builder.setValue(id, AutofillValue.forText(it)) } }
         return builder.build()
     }
 
     /** Есть ли у записи хоть одно значение для этой формы: пустой набор система отвергнет. */
     fun canFill(info: FillRequestInfo, item: Item): Boolean =
         (info.username != null && !item.username.isNullOrEmpty()) ||
-            (info.passwords.isNotEmpty() && !item.password.isNullOrEmpty())
+            (info.passwords.isNotEmpty() && !item.password.isNullOrEmpty()) ||
+            (info.otp != null && otpCode(item) != null)
+
+    /** Текущий код 2FA записи или `null`, если 2FA нет или секрет битый. */
+    fun otpCode(item: Item): String? =
+        item.totpSecret?.takeIf(String::isNotBlank)?.let { runCatching { totp(it).code }.getOrNull() }
+
+    private val totp = GenerateTotp()
+
 
     /**
      * Строка, которая открывает наше окно, а не подставляет сразу.
@@ -359,7 +377,12 @@ object AutofillResponses {
                 if (isInput) {
                     fields += FormField(
                         id = id,
-                        autofillHints = node.autofillHints?.toList().orEmpty(),
+                        // autocomplete="new-password", "one-time-code" — главная
+                        // разметка сайтов; браузер отдаёт её атрибутом, не подсказкой.
+                        autofillHints = node.autofillHints?.toList().orEmpty() +
+                            listOfNotNull(attribute("autocomplete"), attribute("ua-autofill-hints"))
+                                .flatMap { it.split(' ', ',') }
+                                .filter(String::isNotBlank),
                         inputType = node.inputType,
                         htmlType = html?.let { attribute("type") ?: "text" },
                         idEntry = node.idEntry ?: attribute("name") ?: attribute("id"),

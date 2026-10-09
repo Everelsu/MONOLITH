@@ -80,8 +80,24 @@ class FormParserTest {
     @Test
     fun `форма без логина и пароля не разбирается`() {
         assertThat(FormParser.parse(listOf(FormField("q", inputType = plain, hint = "Поиск")))).isNull()
-        assertThat(FormParser.parse(listOf(FormField("code", autofillHints = listOf("smsOTPCode"))))).isNull()
+        assertThat(FormParser.parse(listOf(FormField("promo", inputType = plain, hint = "Промокод")))).isNull()
     }
+
+    @Test
+    fun `экран кода 2FA — поле кода без логина и пароля`() {
+        listOf(
+            FormField("code", autofillHints = listOf("one-time-code")),
+            FormField("code", inputType = plain, idEntry = "otp_input"),
+            FormField("code", inputType = plain, hint = "Код подтверждения"),
+        ).forEach { field ->
+            val form = FormParser.parse(listOf(field))!!
+
+            assertThat(form.otp?.id).isEqualTo("code")
+            assertThat(form.username).isNull()
+            assertThat(form.passwords).isEmpty()
+        }
+    }
+
 
     @Test
     fun `смена пароля — все поля пароля попадают в форму`() {

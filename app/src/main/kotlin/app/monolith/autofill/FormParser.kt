@@ -20,13 +20,13 @@ data class FormField<I>(
     val value: String? = null,
 )
 
-/** Форма входа: куда подставлять логин и пароль. */
+/** Форма входа: куда подставлять логин, пароль и код 2FA. */
 data class LoginForm<I>(
     val username: FormField<I>?,
     val passwords: List<FormField<I>>,
-) {
-    val ids: List<I> get() = listOfNotNull(username?.id) + passwords.map { it.id }
-}
+    /** Поле одноразового кода: сюда — текущий код 2FA записи. */
+    val otp: FormField<I>? = null,
+)
 
 /**
  * Находит в чужой форме поля логина и пароля.
@@ -44,16 +44,20 @@ data class LoginForm<I>(
  */
 object FormParser {
 
-    private enum class Kind { PASSWORD, USERNAME, TEXT, IGNORED }
+    private enum class Kind { PASSWORD, USERNAME, OTP, TEXT, IGNORED }
 
     fun <I> parse(fields: List<FormField<I>>): LoginForm<I>? {
         val kinds = fields.map(::classify)
-        val passwords = fields.filterIndexed { index, _ -> kinds[index] == Kind.PASSWORD }
+        fun of(kind: Kind) = fields.filterIndexed { index, _ -> kinds[index] == kind }
+        val passwords = of(Kind.PASSWORD)
+        val otp = of(Kind.OTP).firstOrNull()
 
         if (passwords.isEmpty()) {
-            // Вход в два шага (Google, Яндекс): сначала только email.
-            val username = fields.filterIndexed { index, _ -> kinds[index] == Kind.USERNAME }.firstOrNull()
-            return username?.let { LoginForm(it, emptyList()) }
+            // Вход в два шага (Google, Яндекс): сначала только email,
+            // потом пароль, потом — отдельным экраном — код 2FA.
+            val username = of(Kind.USERNAME).firstOrNull()
+            if (username == null && otp == null) return null
+            return LoginForm(username, emptyList(), otp = otp)
         }
 
         val firstPassword = kinds.indexOf(Kind.PASSWORD)
@@ -61,13 +65,14 @@ object FormParser {
         val username = before.firstOrNull { kinds[it] == Kind.USERNAME }
             ?: before.firstOrNull { kinds[it] == Kind.TEXT }
             ?: kinds.indexOf(Kind.USERNAME).takeIf { it >= 0 }
-        return LoginForm(username?.let(fields::get), passwords)
+        return LoginForm(username?.let(fields::get), passwords, otp)
     }
 
     private fun classify(field: FormField<*>): Kind {
         val hints = field.autofillHints.map(String::lowercase)
         if (hints.any { it in PASSWORD_HINTS }) return Kind.PASSWORD
         if (hints.any { it in USERNAME_HINTS }) return Kind.USERNAME
+        if (hints.any { it in OTP_HINTS }) return Kind.OTP
         if (hints.any { it in IGNORED_HINTS }) return Kind.IGNORED
 
         val htmlType = field.htmlType?.lowercase()
@@ -85,6 +90,7 @@ object FormParser {
 
         val text = listOfNotNull(field.idEntry, field.hint).joinToString(" ").lowercase()
         return when {
+            OTP_WORDS.any { it in text } -> Kind.OTP
             IGNORED_WORDS.any { it in text } -> Kind.IGNORED
             PASSWORD_WORDS.any { it in text } -> Kind.PASSWORD
             USERNAME_WORDS.any { it in text } -> Kind.USERNAME
@@ -95,7 +101,8 @@ object FormParser {
 
     private val PASSWORD_HINTS = setOf("password", "newpassword", "currentpassword", "current-password", "new-password")
     private val USERNAME_HINTS = setOf("username", "emailaddress", "email", "newusername", "phone", "phonenumber", "tel")
-    private val IGNORED_HINTS = setOf("smsotpcode", "onetimecode", "one-time-code", "postalcode", "creditcardnumber")
+    private val OTP_HINTS = setOf("onetimecode", "one-time-code", "smsotpcode", "2faappotpcode")
+    private val IGNORED_HINTS = setOf("postalcode", "creditcardnumber")
 
     private val TEXT_HTML_TYPES = setOf("text", "tel", "")
 
@@ -114,5 +121,9 @@ object FormParser {
         "user", "login", "email", "e-mail", "mail", "account", "phone",
         "логин", "почт", "телефон", "имя пользователя",
     )
-    private val IGNORED_WORDS = listOf("search", "поиск", "captcha", "капча", "otp", "promo", "промокод", "coupon")
+    private val OTP_WORDS = listOf(
+        "otp", "totp", "2fa", "mfa", "one-time", "onetime", "authcode", "auth_code",
+        "код подтверждения", "одноразов", "код из приложения",
+    )
+    private val IGNORED_WORDS = listOf("search", "поиск", "captcha", "капча", "promo", "промокод", "coupon")
 }

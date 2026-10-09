@@ -264,10 +264,11 @@ private fun AutofillRoot(
     val fill: (Item) -> Unit = { item ->
         scope.launch {
             if (!AutofillResponses.canFill(info, item)) {
-                Toast.makeText(context, "В записи нет логина и пароля для этой формы", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "В записи нет того, что просит эта форма", Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            if (viewModel.copyTotp(item)) {
+            // Поле кода есть — код подставится сам, копировать незачем.
+            if (info.otp == null && viewModel.copyTotp(item)) {
                 Toast.makeText(context, "Код 2FA скопирован — вставьте его следующим шагом", Toast.LENGTH_LONG).show()
             }
             viewModel.recordFill(item)
