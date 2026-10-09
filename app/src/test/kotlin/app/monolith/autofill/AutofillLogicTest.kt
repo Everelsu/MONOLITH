@@ -98,6 +98,39 @@ class FormParserTest {
         }
     }
 
+    @Test
+    fun `обычный вход — нового пароля нет`() {
+        val form = FormParser.parse(
+            listOf(FormField("e", inputType = email), FormField("p", inputType = textPassword)),
+        )!!
+
+        assertThat(form.newPasswords).isEmpty()
+    }
+
+    @Test
+    fun `регистрация — пароль и повтор считаются новыми`() {
+        val form = FormParser.parse(
+            listOf(
+                FormField("e", inputType = email),
+                FormField("p", inputType = textPassword),
+                FormField("p2", inputType = textPassword),
+            ),
+        )!!
+
+        assertThat(form.newPasswords.map { it.id }).containsExactly("p", "p2").inOrder()
+    }
+
+    @Test
+    fun `пометка new-password важнее числа полей`() {
+        val form = FormParser.parse(
+            listOf(
+                FormField("e", inputType = email),
+                FormField("p", inputType = textPassword, autofillHints = listOf("new-password")),
+            ),
+        )!!
+
+        assertThat(form.newPasswords.single().id).isEqualTo("p")
+    }
 
     @Test
     fun `смена пароля — все поля пароля попадают в форму`() {
@@ -110,6 +143,7 @@ class FormParserTest {
         )!!
 
         assertThat(form.passwords).hasSize(3)
+        assertThat(form.newPasswords.map { it.id }).containsExactly("new", "repeat").inOrder()
     }
 }
 

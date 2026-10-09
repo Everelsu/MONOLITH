@@ -45,6 +45,8 @@ data class FillRequestInfo(
      * Пароль там виден только точками — сохранять его нельзя.
      */
     val compatMode: Boolean = false,
+    /** Поля нового пароля (регистрация, смена) — подмножество [passwords]. */
+    val newPasswords: List<AutofillId> = emptyList(),
     /** Поле кода 2FA. */
     val otp: AutofillId? = null,
 ) {
@@ -56,6 +58,7 @@ data class FillRequestInfo(
         putExtra(EXTRA_PACKAGE, target.packageName)
         putExtra(EXTRA_DOMAIN, target.webDomain)
         putExtra(EXTRA_COMPAT, compatMode)
+        putParcelableArrayListExtra(EXTRA_NEW_PASSWORDS, ArrayList(newPasswords))
         putExtra(EXTRA_OTP, otp)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             putParcelableArrayListExtra(EXTRA_INLINE_SPECS, ArrayList(inlineSpecs))
@@ -71,6 +74,7 @@ data class FillRequestInfo(
         private const val EXTRA_DOMAIN = "autofill.domain"
         private const val EXTRA_INLINE_SPECS = "autofill.inline"
         private const val EXTRA_COMPAT = "autofill.compat"
+        private const val EXTRA_NEW_PASSWORDS = "autofill.new_passwords"
         private const val EXTRA_OTP = "autofill.otp"
 
         @Suppress("DEPRECATION")
@@ -87,6 +91,7 @@ data class FillRequestInfo(
                     emptyList()
                 },
                 compatMode = extras.getBoolean(EXTRA_COMPAT),
+                newPasswords = extras.getParcelableArrayList<AutofillId>(EXTRA_NEW_PASSWORDS).orEmpty(),
                 otp = extras.getParcelable(EXTRA_OTP),
             )
         }
@@ -127,16 +132,23 @@ object AutofillResponses {
 
     // ── Ответы ──────────────────────────────────────────────────────────────
 
-    /** Хранилище заперто: одна строка «Разблокировать», под ней окно входа. */
-    fun locked(context: Context, info: FillRequestInfo): FillResponse {
+    /**
+     * Хранилище заперто: одна строка «Разблокировать», под ней окно входа.
+     * На форме регистрации — ещё и «Придумать пароль»: хранилище для этого
+     * не нужно.
+     *
+     * @param generated новый пароль для формы регистрации; `null` — форма не та.
+     */
+    fun locked(context: Context, info: FillRequestInfo, generated: String? = null): FillResponse {
         val builder = FillResponse.Builder().withHeader(context, info)
+        generated?.let { builder.addDataset(generatedDataset(context, info, it, inlineIndex = 0)) }
         return builder
             .addDataset(
                 actionDataset(
                     context, info, Mode.UNLOCK, R.drawable.ic_autofill_lock,
                     title = "Разблокировать MONOLITH",
                     subtitle = "Пароли для ${info.target.label(context)} появятся после входа",
-                    inline = InlineText("MONOLITH", "Разблокировать", 0),
+                    inline = InlineText("MONOLITH", "Разблокировать", if (generated == null) 0 else 1),
                 ),
             )
             .withSave(context, info)
@@ -148,11 +160,21 @@ object AutofillResponses {
      *
      * @param maxInline сколько подсказок клавиатура готова показать; 0 — не просит.
      */
-    fun unlocked(context: Context, info: FillRequestInfo, matches: List<Item>, maxInline: Int): FillResponse {
+    fun unlocked(
+        context: Context,
+        info: FillRequestInfo,
+        matches: List<Item>,
+        maxInline: Int,
+        generated: String? = null,
+    ): FillResponse {
         val builder = FillResponse.Builder().withHeader(context, info)
         val shown = matches.filter { canFill(info, it) }.take(MAX_DATASETS)
         // Последнее место в полосе клавиатуры — под «Найти», остальные — записям.
-        fun slot(index: Int) = index.takeIf { it < maxInline - 1 }
+        // На форме регистрации первое — «Придумать пароль»: старые записи
+        // тут нужны реже нового пароля.
+        val offset = if (generated != null) 1 else 0
+        fun slot(index: Int) = (index + offset).takeIf { it < maxInline - 1 }
+        generated?.let { builder.addDataset(generatedDataset(context, info, it, slot(-1))) }
         shown.forEachIndexed { index, item ->
             builder.addDataset(
                 if (item.hasTotp) {
@@ -177,7 +199,7 @@ object AutofillResponses {
                 } else {
                     "Другая запись из хранилища"
                 },
-                inline = minOf(shown.size, maxInline - 1).takeIf { it >= 0 }
+                inline = minOf(shown.size + offset, maxInline - 1).takeIf { it >= 0 }
                     ?.let { InlineText("MONOLITH", "Найти запись", it) },
             ),
         )
@@ -212,6 +234,23 @@ object AutofillResponses {
 
     private val totp = GenerateTotp()
 
+    /**
+     * «Придумать пароль»: новый пароль сразу в поля нового пароля и повтора.
+     * Сохранить его система предложит после «Зарегистрироваться».
+     */
+    private fun generatedDataset(context: Context, info: FillRequestInfo, password: String, inlineIndex: Int?): Dataset {
+        val builder = Dataset.Builder(
+            actionPresentation(
+                context, R.drawable.ic_autofill_generate,
+                title = "Придумать пароль",
+                subtitle = "${password.length} случайных символов. После регистрации MONOLITH предложит его сохранить",
+            ),
+        )
+        inlineIndex?.let { inline(context, info, InlineText("MONOLITH", "Придумать пароль", it)) }
+            ?.let(builder::setInlinePresentation)
+        info.newPasswords.forEach { builder.setValue(it, AutofillValue.forText(password)) }
+        return builder.build()
+    }
 
     /**
      * Строка, которая открывает наше окно, а не подставляет сразу.

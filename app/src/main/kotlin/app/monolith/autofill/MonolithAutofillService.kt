@@ -13,6 +13,9 @@ import android.util.Log
 import app.monolith.core.crypto.VaultSession
 import app.monolith.data.repository.ItemRepository
 import app.monolith.domain.model.AuditEventType
+import app.monolith.domain.usecase.GeneratePassword
+import app.monolith.domain.usecase.GeneratorMode
+import app.monolith.feature.item.editor.EditorDefaults
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +57,8 @@ class MonolithAutofillService : AutofillService() {
 
     @Inject lateinit var items: ItemRepository
 
+    @Inject lateinit var generator: GeneratePassword
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /**
@@ -74,12 +79,15 @@ class MonolithAutofillService : AutofillService() {
         Log.i(
             TAG,
             "Запрос: ${info.target.packageName} сайт=${info.target.webDomain} логин=${info.username != null} " +
-                "паролей=${info.passwords.size} код=${info.otp != null} " +
+                "паролей=${info.passwords.size} новых=${info.newPasswords.size} код=${info.otp != null} " +
                 "клавиатура=${info.inlineSpecs.size} открыто=${session.isUnlocked}",
         )
+        // Форма регистрации или смены пароля — предложить новый.
+        val generated = info.newPasswords.takeIf { it.isNotEmpty() }
+            ?.let { generator(GeneratorMode.PASSWORD, EditorDefaults.GENERATOR_LENGTH).value }
 
         if (!session.isUnlocked) {
-            callback.onSuccess(respond("заперто") { AutofillResponses.locked(this, info) })
+            callback.onSuccess(respond("заперто") { AutofillResponses.locked(this, info, generated) })
             return
         }
 
@@ -93,9 +101,9 @@ class MonolithAutofillService : AutofillService() {
             selected.forEach { itemId -> runCatching { items.record(AuditEventType.AUTOFILL, itemId) } }
             val matches = runCatching { CredentialMatcher.rank(items.listAll(), info.target) }
                 // Хранилище закрылось посреди запроса — значит, как заперто.
-                .getOrElse { return@launch callback.onSuccess(respond("заперто") { AutofillResponses.locked(this@MonolithAutofillService, info) }) }
+                .getOrElse { return@launch callback.onSuccess(respond("заперто") { AutofillResponses.locked(this@MonolithAutofillService, info, generated) }) }
             Log.i(TAG, "Подходящих записей: ${matches.size}")
-            callback.onSuccess(respond("открыто") { AutofillResponses.unlocked(this@MonolithAutofillService, info, matches, maxInline) })
+            callback.onSuccess(respond("открыто") { AutofillResponses.unlocked(this@MonolithAutofillService, info, matches, maxInline, generated) })
         }
         cancellationSignal.setOnCancelListener { job.cancel() }
     }
@@ -123,6 +131,7 @@ class MonolithAutofillService : AutofillService() {
                 emptyList()
             },
             compatMode = (request.flags and FillRequest.FLAG_COMPATIBILITY_MODE_REQUEST) != 0,
+            newPasswords = form.newPasswords.map { it.id },
             otp = form.otp?.id,
         )
     }
@@ -155,8 +164,8 @@ class MonolithAutofillService : AutofillService() {
         // Вход в два шага: логин был на прошлом экране — ищем по всем.
         fun value(id: android.view.autofill.AutofillId) =
             request.fillContexts.asReversed().firstNotNullOfOrNull { AutofillResponses.valueOf(it.structure, id) }
-        val password = info.passwords.firstNotNullOfOrNull(::value)
-            ?.takeIf(String::isNotEmpty)
+        // На форме смены пароля первое поле — старый пароль: сохранять новый.
+        val password = (info.newPasswords + info.passwords).firstNotNullOfOrNull { value(it)?.takeIf(String::isNotEmpty) }
         if (password == null) {
             callback.onSuccess()
             return

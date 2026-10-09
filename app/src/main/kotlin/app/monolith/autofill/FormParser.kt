@@ -24,6 +24,11 @@ data class FormField<I>(
 data class LoginForm<I>(
     val username: FormField<I>?,
     val passwords: List<FormField<I>>,
+    /**
+     * Поля нового пароля — форма регистрации или смены пароля.
+     * Подмножество [passwords]; пусто — обычный вход.
+     */
+    val newPasswords: List<FormField<I>> = emptyList(),
     /** Поле одноразового кода: сюда — текущий код 2FA записи. */
     val otp: FormField<I>? = null,
 )
@@ -41,6 +46,10 @@ data class LoginForm<I>(
  * Логином считается поле, явно помеченное как логин, ближайшее перед
  * паролем. Если такого нет — ближайшее текстовое поле перед паролем:
  * так устроено большинство форм, где логин никак не размечен.
+ *
+ * Новый пароль — поле с пометкой `new-password`. Без пометок два поля
+ * пароля и больше — это «пароль и повтор» (регистрация) или «старый,
+ * новый, повтор» (смена): новые — два последних.
  */
 object FormParser {
 
@@ -65,7 +74,12 @@ object FormParser {
         val username = before.firstOrNull { kinds[it] == Kind.USERNAME }
             ?: before.firstOrNull { kinds[it] == Kind.TEXT }
             ?: kinds.indexOf(Kind.USERNAME).takeIf { it >= 0 }
-        return LoginForm(username?.let(fields::get), passwords, otp)
+
+        fun hinted(field: FormField<I>, hints: Set<String>) = field.autofillHints.any { it.lowercase() in hints }
+        val newPasswords = passwords.filter { hinted(it, NEW_PASSWORD_HINTS) }.ifEmpty {
+            passwords.filterNot { hinted(it, CURRENT_PASSWORD_HINTS) }.takeLast(2).takeIf { passwords.size >= 2 }.orEmpty()
+        }
+        return LoginForm(username?.let(fields::get), passwords, newPasswords, otp)
     }
 
     private fun classify(field: FormField<*>): Kind {
@@ -99,7 +113,9 @@ object FormParser {
         }
     }
 
-    private val PASSWORD_HINTS = setOf("password", "newpassword", "currentpassword", "current-password", "new-password")
+    private val NEW_PASSWORD_HINTS = setOf("newpassword", "new-password")
+    private val CURRENT_PASSWORD_HINTS = setOf("currentpassword", "current-password")
+    private val PASSWORD_HINTS = setOf("password") + NEW_PASSWORD_HINTS + CURRENT_PASSWORD_HINTS
     private val USERNAME_HINTS = setOf("username", "emailaddress", "email", "newusername", "phone", "phonenumber", "tel")
     private val OTP_HINTS = setOf("onetimecode", "one-time-code", "smsotpcode", "2faappotpcode")
     private val IGNORED_HINTS = setOf("postalcode", "creditcardnumber")
