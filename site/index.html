@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MONOLITH — менеджер паролей для Android</title>
+<meta name="description" content="Пароли, коды 2FA и автозаполнение. Всё шифруется прямо на телефоне: без мастер-пароля ваши данные — шум. Бесплатно и с открытым кодом.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'%3E%3Crect width='68' height='68' fill='%23000'/%3E%3Cg transform='translate(-24 -20)' fill='%23F5F5F5'%3E%3Cpath d='M34 20H66V46L34 58Z'/%3E%3Cpath d='M38 63L70 51V88H38Z'/%3E%3Cpath d='M72 44h5v5h-5z M79 40h4v4h-4z M76 50h3v3h-3z M85 45h3v3h-3z M90 39h2v2h-2z M29 60h4v4h-4z M24 63h3v3h-3z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Trispace:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Токены — те же, что в app/…/ui/theme/Color.kt. Цвет — только индикатор риска. */
+:root {
+  --bg: #000;
+  --surface: #0a0a0b;
+  --raised: #121214;
+  --pressed: #18181b;
+  --outline: #232326;
+  --outline-soft: #17171a;
+  --outline-strong: #4a4a50;
+  --text: #f5f5f5;
+  --text-2: #9a9aa1;
+  --text-3: #6e6e75;
+  --critical: #e5484d;
+  --high: #f5a524;
+  --medium: #3e9bff;
+  --low: #46a758;
+  --display: "Trispace", "JetBrains Mono", monospace;
+  --body: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --max: 1200px;
+  --gutter: 24px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.55 var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+::selection { background: var(--text); color: var(--bg); }
+:focus-visible { outline: 1px solid var(--text); outline-offset: 3px; }
+
+/* Каркас: колонка с хайрлайнами по краям, как рамка экрана в приложении. */
+.frame {
+  max-width: var(--max);
+  margin: 0 auto;
+  border-left: 1px solid var(--outline);
+  border-right: 1px solid var(--outline);
+}
+section { border-top: 1px solid var(--outline); padding: 72px var(--gutter); }
+
+.overline {
+  font: 700 12px/1.4 var(--display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.overline b { color: var(--text); font-weight: 700; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; margin: 0; }
+h2 { font-size: clamp(26px, 3.4vw, 40px); line-height: 1.1; letter-spacing: .02em; }
+h2 span { color: var(--text-3); }
+h3 { font-size: 14px; font-weight: 700; letter-spacing: .12em; }
+p { margin: 0; }
+.lead { color: var(--text-2); max-width: 46ch; }
+
+.section-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: end;
+  margin-bottom: 40px;
+}
+.section-head .overline { grid-column: 1 / -1; }
+
+/* Кнопки: белая главная с ↗ и контурная. Углы 2 px. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  font: 700 12px/1 var(--display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  color: var(--text);
+  transition: background .15s, color .15s;
+}
+.btn:hover { background: var(--text); color: var(--bg); }
+.btn.primary { background: var(--text); color: var(--bg); }
+.btn.primary:hover { background: var(--bg); color: var(--text); }
+.btn.ghost { border-color: var(--outline-strong); }
+
+/* Знак и надпись. */
+.mark { display: block; }
+.wordmark { font: 700 15px/1 var(--display); letter-spacing: .16em; }
+
+/* ── Шапка ─────────────────────────────────────────────────────────────── */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(0, 0, 0, .86);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--outline);
+}
+header .frame {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 64px;
+  padding: 0 var(--gutter);
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+header nav { display: flex; gap: 28px; margin-left: auto; }
+header nav a {
+  font: 700 12px/1 var(--display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--text-2);
+}
+header nav a:hover { color: var(--text); }
+header .btn { min-height: 36px; }
+
+/* ── Первый экран ─────────────────────────────────────────────────────── */
+.hero { position: relative; overflow: hidden; border-top: 0; padding-top: 56px; padding-bottom: 56px; min-height: min(720px, 92vh); display: flex; flex-direction: column; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hero > *:not(canvas) { position: relative; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--outline);
+  border-radius: 2px;
+  background: var(--surface);
+  font: 400 12px/1.2 var(--mono);
+  color: var(--text-2);
+}
+.chip i { width: 5px; height: 5px; background: var(--text); }
+.hero h1 { font-size: clamp(40px, 7.4vw, 92px); line-height: .98; letter-spacing: .01em; margin-top: 40px; }
+.cursor { display: inline-block; width: .5em; height: .82em; background: var(--text); vertical-align: -.04em; margin-left: .08em; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hero-bottom { margin-top: auto; padding-top: 48px; display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: end; }
+.hero .tag { font-size: clamp(30px, 5vw, 64px); text-align: right; line-height: 1; }
+.hero .lead { margin-bottom: 24px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.hero .actions { justify-content: flex-end; margin-top: 24px; }
+
+/* ── Почему ───────────────────────────────────────────────────────────── */
+.why { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; border: 1px solid var(--outline); }
+.why > * { padding: 24px; border-left: 1px solid var(--outline); min-height: 320px; display: flex; flex-direction: column; }
+.why > :first-child { border-left: 0; align-items: center; justify-content: center; background: var(--surface); }
+.why .num { font: 400 12px/1 var(--mono); color: var(--text-3); align-self: flex-end; }
+.why h3 { margin: 32px 0 auto; }
+.why p { color: var(--text-2); font-size: 14px; margin-top: 32px; }
+.glyph { width: 40px; height: 40px; margin-top: 8px; }
+
+/* Панель в языке приложения: полоса-заголовок и хайрлайны. */
+.panel { border: 1px solid var(--outline); border-radius: 2px; background: var(--surface); }
+.panel-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--outline);
+  font: 700 11px/1.3 var(--display);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.panel-bar b { color: var(--text); }
+
+/* Витрина возможности: макет слева, список справа. */
+.feature { display: grid; grid-template-columns: 1.4fr 1fr; border: 1px solid var(--outline); }
+.stage {
+  position: relative;
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  border-right: 1px solid var(--outline);
+  background:
+    linear-gradient(var(--outline-soft) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--outline-soft) 1px, transparent 1px) 0 0 / 32px 32px;
+}
+.points { padding: 24px; display: flex; flex-direction: column; }
+.points ol { list-style: none; margin: auto 0 0; padding: 0; counter-reset: p; }
+.points li { counter-increment: p; padding: 12px 0; border-top: 1px solid var(--outline-soft); color: var(--text-2); font-size: 14px; }
+.points li::before { content: "0" counter(p) " / "; font-family: var(--mono); color: var(--text-3); }
+.points li b { color: var(--text); font-weight: 500; }
+
+/* Макет: выпадающий список автозаполнения — копия разметки autofill_*.xml. */
+.phone-field { width: min(360px, 100%); }
+.fake-input {
+  border: 1px solid var(--outline-strong);
+  border-radius: 2px;
+  background: var(--raised);
+  padding: 12px 14px;
+  font: 400 14px/1.2 var(--mono);
+  color: var(--text-2);
+}
+.fake-input .caret { display: inline-block; width: 1px; height: 1em; background: var(--text); vertical-align: -.15em; animation: blink 1.1s steps(1) infinite; }
+.dropdown { margin-top: 6px; background: #0a0a0b; border: 1px solid var(--outline); }
+.dd-head { display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px; background: #000; border-bottom: 1px solid var(--outline); font: 700 10px/1 var(--display); letter-spacing: .16em; }
+.dd-head span { color: var(--text-3); font-weight: 400; letter-spacing: .14em; }
+.dd-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 56px; border-bottom: 1px solid var(--outline-soft); }
+.dd-row .t { font: 400 15px/1.3 var(--body); }
+.dd-row .s { font: 400 12px/1.3 var(--mono); color: var(--text-2); }
+.dd-row .grow { flex: 1; min-width: 0; }
+.tag2fa { border: 1px solid var(--outline); border-radius: 1px; padding: 2px 5px; font: 400 9px/1.2 var(--display); letter-spacing: .14em; color: var(--text-3); }
+.dd-action { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: #000; }
+.dd-action .t { font: 700 11px/1.3 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.dd-action .s { font: 400 12px/1.3 var(--body); color: var(--text-3); margin-top: 4px; }
+
+/* Макет: генератор. */
+.gen { width: min(420px, 100%); }
+.gen-out { display: block; padding: 24px 16px; font: 400 clamp(17px, 2.2vw, 22px)/1.3 var(--mono); word-break: break-all; min-height: 92px; }
+.meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 0 16px; }
+.meter i { height: 2px; background: var(--low); }
+.gen-meta { display: flex; justify-content: space-between; padding: 12px 16px 16px; font: 400 12px/1.3 var(--mono); color: var(--text-2); }
+.gen-meta b { color: var(--low); font-weight: 400; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--outline); }
+.seg button { background: none; border: 0; border-left: 1px solid var(--outline); color: var(--text-2); padding: 12px; font: 700 11px/1 var(--display); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.gen .btn { width: 100%; justify-content: center; border: 0; border-top: 1px solid var(--outline); border-radius: 0; }
+
+/* Макет: проверка. Цвет — только у рисков. */
+.health { width: min(420px, 100%); }
+.score { display: flex; align-items: baseline; gap: 12px; padding: 20px 16px; border-bottom: 1px solid var(--outline); }
+.score strong { font: 400 56px/1 var(--display); }
+.score span { color: var(--text-2); font-size: 14px; }
+.risk { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--outline-soft); font-size: 14px; }
+.risk:last-child { border-bottom: 0; }
+.risk i { width: 8px; height: 8px; }
+.risk span { flex: 1; color: var(--text-2); }
+.risk b { font: 400 14px/1 var(--mono); }
+
+/* Сетка «всё остальное». */
+.cells { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--outline); border-left: 1px solid var(--outline); }
+.cell { padding: 24px; border-right: 1px solid var(--outline); border-bottom: 1px solid var(--outline); min-height: 168px; display: flex; flex-direction: column; gap: 10px; transition: background .15s; }
+.cell:hover { background: var(--surface); }
+.cell .k { font: 400 12px/1 var(--mono); color: var(--text-3); }
+.cell h3 { margin-top: auto; }
+.cell p { color: var(--text-2); font-size: 14px; }
+
+/* Скачать. */
+.downloads { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 0; border: 1px solid var(--outline); }
+.dl { padding: 28px 24px; border-left: 1px solid var(--outline); display: flex; flex-direction: column; gap: 14px; min-height: 280px; }
+.dl:first-child { border-left: 0; background: var(--surface); }
+.dl .meta { font: 400 12px/1.6 var(--mono); color: var(--text-3); }
+.dl p { color: var(--text-2); font-size: 14px; }
+.dl .btn { margin-top: auto; align-self: flex-start; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 24px; border: 1px solid var(--outline); }
+.step { padding: 20px 24px; border-left: 1px solid var(--outline); font-size: 14px; color: var(--text-2); }
+.step:first-child { border-left: 0; }
+.step .overline { display: block; margin-bottom: 8px; }
+
+/* Вопросы — нативные <details>. */
+.faq { border-top: 1px solid var(--outline); }
+.faq details { border-bottom: 1px solid var(--outline); }
+.faq summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 22px 0;
+  font: 400 clamp(16px, 1.8vw, 20px)/1.3 var(--display);
+  text-transform: uppercase;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-family: var(--mono); color: var(--text-3); }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { color: var(--text-2); padding: 0 0 22px; max-width: 70ch; }
+
+/* Финал. */
+.final { text-align: center; padding: 96px var(--gutter) 0; overflow: hidden; }
+.final h2 { font-size: clamp(30px, 5vw, 60px); }
+.final .actions { justify-content: center; margin: 32px 0 64px; }
+.final pre {
+  margin: 0;
+  font: 400 clamp(5px, 1.05vw, 11px)/1 var(--mono);
+  color: var(--text-3);
+  white-space: pre;
+  overflow: hidden;
+  user-select: none;
+}
+
+footer .frame { border-top: 1px solid var(--outline); display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); }
+footer .col { padding: 32px var(--gutter); border-left: 1px solid var(--outline); display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+footer .col:first-child { border-left: 0; }
+footer .col a { color: var(--text-2); text-decoration: none; }
+footer .col a:hover { color: var(--text); }
+footer .legal { grid-column: 1 / -1; border-top: 1px solid var(--outline); padding: 16px var(--gutter); display: flex; justify-content: space-between; gap: 16px; font: 400 12px/1.4 var(--mono); color: var(--text-3); }
+
+/* ── Узкие экраны ─────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  :root { --gutter: 16px; }
+  section { padding: 56px var(--gutter); }
+  header nav { display: none; }
+  header .btn { margin-left: auto; }
+  .section-head, .feature, .downloads, .steps { grid-template-columns: 1fr; }
+  .why { grid-template-columns: 1fr; }
+  .why > * { border-left: 0; border-top: 1px solid var(--outline); min-height: 0; }
+  .why > :first-child { border-top: 0; padding: 40px; }
+  .why h3 { margin: 16px 0 0; }
+  .why p { margin-top: 12px; }
+  .stage { border-right: 0; border-bottom: 1px solid var(--outline); min-height: 0; }
+  .cells { grid-template-columns: 1fr 1fr; }
+  .dl, .step { border-left: 0; border-top: 1px solid var(--outline); }
+  .dl:first-child, .step:first-child { border-top: 0; }
+  .hero-bottom { grid-template-columns: 1fr; }
+  .hero .tag { text-align: left; }
+  .hero .actions { justify-content: flex-start; }
+  footer .frame { grid-template-columns: 1fr 1fr; }
+  footer .col:nth-child(odd) { border-left: 0; }
+  footer .legal { flex-direction: column; }
+}
+@media (max-width: 520px) {
+  .cells { grid-template-columns: 1fr; }
+  .chip:nth-child(n+3) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cursor, .fake-input .caret { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- Знак: плита, рассечённая наискось, — путь из ic_monolith_mark.xml. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 68 68">
+    <g transform="translate(-24 -20)" fill="currentColor">
+      <path d="M34 20H66V46L34 58Z"/>
+      <path d="M38 63L70 51V88H38Z"/>
+      <path d="M72 44h5v5h-5z M79 40h4v4h-4z M76 50h3v3h-3z M85 45h3v3h-3z M90 39h2v2h-2z M29 60h4v4h-4z M24 63h3v3h-3z"/>
+    </g>
+  </symbol>
+</svg>
+
+<header>
+  <div class="frame">
+    <a class="brand" href="#top" aria-label="MONOLITH — на главную">
+      <svg class="mark" width="22" height="22"><use href="#mark"/></svg>
+      <span class="wordmark">MONOLITH</span>
+    </a>
+    <nav aria-label="Разделы">
+      <a href="#why">Почему мы</a>
+      <a href="#autofill">Автозаполнение</a>
+      <a href="#health">Проверка</a>
+      <a href="#faq">Вопросы</a>
+    </nav>
+    <a class="btn primary" href="#download">Скачать ↗</a>
+  </div>
+</header>
+
+<main class="frame" id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <canvas id="cipher" aria-hidden="true"></canvas>
+    <div class="chips">
+      <span class="chip"><i></i>Android 8.0 и новее</span>
+      <span class="chip"><i></i>Бесплатно, без рекламы</span>
+      <span class="chip"><i></i>Открытый код</span>
+    </div>
+    <h1 id="hero-title">Каждый вход<br>под замком<span class="cursor" aria-hidden="true"></span></h1>
+    <div class="hero-bottom">
+      <p class="lead">Менеджер паролей, который шифрует всё прямо на телефоне. Пароли, коды 2FA и автозаполнение в одном месте — а без вашего мастер-пароля это просто шум. Даже для нас.</p>
+      <div>
+        <p class="tag" style="font-family:var(--display);text-transform:uppercase">За секунды</p>
+        <div class="actions">
+          <a class="btn primary" href="#download">Скачать для Android ↗</a>
+          <a class="btn ghost" href="#why">Как это работает</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="why" aria-labelledby="why-title">
+    <div class="section-head">
+      <p class="overline">[ 01 ] <b>Почему MONOLITH</b></p>
+      <h2 id="why-title">Ключ только у вас. <span>Остальное — шифр</span></h2>
+      <p class="lead">Мы сделали так, чтобы доверять нам было не нужно. Пароли не покидают телефон в открытом виде — никогда.</p>
+    </div>
+    <div class="why">
+      <div><svg width="120" height="120"><use href="#mark"/></svg></div>
+      <div>
+        <span class="num">01</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4 M12 15v2"/></svg>
+        <h3>Шифрование на телефоне</h3>
+        <p>Ключ рождается из мастер-пароля (Argon2) и живёт только в памяти, пока хранилище открыто. Каждая запись закрыта AES-256 — тем же, что у банков.</p>
+      </div>
+      <div>
+        <span class="num">02</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16 M4 12h16 M4 17h16 M8 4v16 M16 4v16"/></svg>
+        <h3>Сервер видит шум</h3>
+        <p>Синхронизация хранит только зашифрованное — даже длину паролей не узнать. Не хотите облако — выключите, и всё останется на телефоне.</p>
+      </div>
+      <div>
+        <span class="num">03</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M3 3l18 18"/></svg>
+        <h3>Никаких подглядываний</h3>
+        <p>Снимки экрана запрещены, в «Недавних» — чёрная карточка, буфер обмена очищается сам, а хранилище запирается, как только вы отвлеклись.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="autofill" aria-labelledby="af-title">
+    <div class="section-head">
+      <p class="overline">[ 02 ] <b>Автозаполнение</b></p>
+      <h2 id="af-title">Пароль сам <span>встаёт на место</span></h2>
+      <p class="lead">Нажали на поле входа — MONOLITH уже предлагает нужную запись. В приложениях и почти в сотне браузеров.</p>
+    </div>
+    <div class="feature">
+      <div class="stage">
+        <div class="phone-field" aria-label="Пример подсказки автозаполнения">
+          <div class="fake-input">Логин или почта<span class="caret"></span></div>
+          <div class="dropdown">
+            <div class="dd-head"><svg width="16" height="16"><use href="#mark"/></svg>MONOLITH <span>· ДЛЯ VK.COM</span></div>
+            <div class="dd-row">
+              <svg width="22" height="22"><use href="#mark"/></svg>
+              <div class="grow"><div class="t">ВКонтакте</div><div class="s">anna.k@mail.ru</div></div>
+              <span class="tag2fa">2FA</span>
+            </div>
+            <div class="dd-row">
+              <svg width="22" height="22"><use href="#mark"/></svg>
+              <div class="grow"><div class="t">VK — рабочий</div><div class="s">+7 900 ••• 12 04</div></div>
+            </div>
+            <div class="dd-action">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 11a7 7 0 1 1-14 0a7 7 0 1 1 14 0z M21 21l-4.35-4.35"/></svg>
+              <div class="grow"><div class="t">Найти в MONOLITH…</div><div class="s">Другая запись из хранилища</div></div>
+              <span class="s" style="font-family:var(--mono);color:var(--text-3)">↗</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="points">
+        <p class="overline">Что умеет</p>
+        <ol>
+          <li><b>Под полем и над клавиатурой</b> — одно касание, и вы вошли</li>
+          <li><b>Код 2FA прямо в поле</b> — открывать другое приложение не нужно</li>
+          <li><b>«Придумать пароль»</b> на регистрации — и сразу сохранить</li>
+          <li><b>Узнаёт поддельные сайты</b>: предупредит, если пароль от vk.com просит vk-login.ru</li>
+          <li><b>Новый вход сохраняется сам</b> — MONOLITH спросит после входа</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="generator" aria-labelledby="gen-title">
+    <div class="section-head">
+      <p class="overline">[ 03 ] <b>Генератор</b></p>
+      <h2 id="gen-title">Пароли, которые <span>не подобрать</span></h2>
+      <p class="lead">Случайные по-настоящему: тот же источник случайности, что у шифрования. Попробуйте прямо здесь — пароль создаётся в вашем браузере и никуда не отправляется.</p>
+    </div>
+    <div class="feature">
+      <div class="stage">
+        <div class="panel gen">
+          <div class="panel-bar"><b>Новый пароль</b><span id="gen-len">20 символов</span></div>
+          <output class="gen-out" id="gen-out" aria-live="polite">—</output>
+          <div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <div class="gen-meta"><span>Стойкость</span><b>Надёжный — века подбора</b></div>
+          <div class="seg" role="group" aria-label="Что создать">
+            <button type="button" data-mode="password" aria-pressed="true">Пароль</button>
+            <button type="button" data-mode="phrase" aria-pressed="false">Фраза</button>
+            <button type="button" data-mode="pin" aria-pressed="false">PIN</button>
+          </div>
+          <button class="btn" type="button" id="gen-again">Ещё вариант ↻</button>
+        </div>
+      </div>
+      <div class="points">
+        <p class="overline">Что умеет</p>
+        <ol>
+          <li><b>Пароль до 64 символов</b> — без похожих 0/O и 1/l</li>
+          <li><b>Фраза из слов</b> — легко продиктовать, трудно угадать</li>
+          <li><b>PIN-код</b> для карт и замков</li>
+          <li><b>История паролей</b> — прежние версии под рукой</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="health" aria-labelledby="health-title">
+    <div class="section-head">
+      <p class="overline">[ 04 ] <b>Проверка</b></p>
+      <h2 id="health-title">Найдём слабое место <span>раньше взломщика</span></h2>
+      <p class="lead">MONOLITH оценивает пароли так, как их подбирал бы атакующий, и сверяет с базой из 100 000 утёкших паролей. База лежит в телефоне — ваши пароли никуда не отправляются.</p>
+    </div>
+    <div class="feature">
+      <div class="stage">
+        <div class="panel health">
+          <div class="panel-bar"><b>Проверка хранилища</b><span>48 записей</span></div>
+          <div class="score"><strong>86</strong><span>из 100 — почти идеально</span></div>
+          <div class="risk"><i style="background:var(--critical)"></i><span>Найдены в утечках</span><b>1</b></div>
+          <div class="risk"><i style="background:var(--high)"></i><span>Один пароль на несколько сайтов</span><b>3</b></div>
+          <div class="risk"><i style="background:var(--medium)"></i><span>Не менялись больше полугода</span><b>5</b></div>
+          <div class="risk"><i style="background:var(--low)"></i><span>Надёжные</span><b>39</b></div>
+        </div>
+      </div>
+      <div class="points">
+        <p class="overline">Что проверяет</p>
+        <ol>
+          <li><b>Утечки</b> — даже с заменами вроде p@ssw0rd</li>
+          <li><b>Повторы</b> — один пароль на нескольких сайтах</li>
+          <li><b>Предсказуемость</b>: qwerty, йцукен, даты, ваш логин внутри пароля</li>
+          <li><b>Возраст</b> — давно не менявшиеся пароли</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="more-title">
+    <div class="section-head">
+      <p class="overline">[ 05 ] <b>И ещё</b></p>
+      <h2 id="more-title">Всё, что нужно. <span>Ничего лишнего</span></h2>
+    </div>
+    <div class="cells">
+      <div class="cell"><span class="k">/ 01</span><h3>Коды 2FA</h3><p>Отсканируйте QR — коды будут здесь. Steam тоже.</p></div>
+      <div class="cell"><span class="k">/ 02</span><h3>Вход отпечатком</h3><p>Мастер-пароль — только когда действительно нужен.</p></div>
+      <div class="cell"><span class="k">/ 03</span><h3>Не только логины</h3><p>Банковские карты, личные данные, заметки — в одном хранилище.</p></div>
+      <div class="cell"><span class="k">/ 04</span><h3>Папки и метки</h3><p>Порядок для сотни записей — без усилий.</p></div>
+      <div class="cell"><span class="k">/ 05</span><h3>Ключ восстановления</h3><p>Забыли мастер-пароль — данные не потеряны.</p></div>
+      <div class="cell"><span class="k">/ 06</span><h3>Корзина</h3><p>Удалённое можно вернуть, пока не очистили.</p></div>
+      <div class="cell"><span class="k">/ 07</span><h3>Несколько аккаунтов</h3><p>Личное и рабочее — в разных хранилищах.</p></div>
+      <div class="cell"><span class="k">/ 08</span><h3>Защита от перебора</h3><p>Паузы после неверного пароля растут и переживают перезапуск.</p></div>
+    </div>
+  </section>
+
+  <section id="download" aria-labelledby="dl-title">
+    <div class="section-head">
+      <p class="overline">[ 06 ] <b>Скачать</b></p>
+      <h2 id="dl-title">Забирайте. <span>Это бесплатно</span></h2>
+      <p class="lead">Приложение, исходный код и список изменений — всё открыто. Хотите проверить, что мы не врём? Код перед вами.</p>
+    </div>
+    <!-- APK отдаёт GitHub из последнего выпуска (Releases): файл в выпуске
+         должен называться MONOLITH.apk и быть подписан. ZIP GitHub собирает сам. -->
+    <div class="downloads">
+      <div class="dl">
+        <p class="overline"><b>Приложение</b></p>
+        <svg width="40" height="40"><use href="#mark"/></svg>
+        <p>Установочный файл MONOLITH для телефона.</p>
+        <p class="meta">MONOLITH.apk<br>Android 8.0 и новее</p>
+        <a class="btn primary" href="https://github.com/Everelsu/MONOLITH/releases/latest/download/MONOLITH.apk">Скачать APK ↗</a>
+      </div>
+      <div class="dl">
+        <p class="overline"><b>Исходный код</b></p>
+        <p>Весь проект: приложение, тесты, схема базы и этот сайт.</p>
+        <p class="meta">MONOLITH-main.zip<br>Kotlin · лицензия MIT</p>
+        <a class="btn" href="https://github.com/Everelsu/MONOLITH/archive/refs/heads/main.zip">Скачать ZIP ↗</a>
+      </div>
+      <div class="dl">
+        <p class="overline"><b>Проект на GitHub</b></p>
+        <p>Что изменилось в каждой версии, все выпуски и обсуждения.</p>
+        <p class="meta">github.com/Everelsu/MONOLITH</p>
+        <a class="btn" href="https://github.com/Everelsu/MONOLITH/blob/main/CHANGELOG.md">Список изменений ↗</a>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="overline">Шаг 1</span>Скачайте APK и откройте его на телефоне.</div>
+      <div class="step"><span class="overline">Шаг 2</span>Android спросит, можно ли ставить приложения из браузера, — разрешите.</div>
+      <div class="step"><span class="overline">Шаг 3</span>Придумайте мастер-пароль и сохраните ключ восстановления. Готово.</div>
+    </div>
+  </section>
+
+  <section id="faq" aria-labelledby="faq-title">
+    <div class="section-head">
+      <p class="overline">[ 07 ] <b>Вопросы</b></p>
+      <h2 id="faq-title">Отвечаем <span>сразу</span></h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Вы можете увидеть мои пароли?</summary>
+        <p>Нет. Шифрование и расшифровка идут только на телефоне, а ключ получается из мастер-пароля, который мы никогда не получаем. На сервер уходит только зашифрованное — без ключа это набор случайных байтов.</p>
+      </details>
+      <details>
+        <summary>Что будет, если я забуду мастер-пароль?</summary>
+        <p>При создании хранилища MONOLITH выдаёт ключ восстановления. Сохраните его на бумаге — с ним доступ вернётся. Без мастер-пароля и без ключа данные не откроет никто, включая нас: так и задумано.</p>
+      </details>
+      <details>
+        <summary>Нужен ли интернет?</summary>
+        <p>Нет. Всё работает на телефоне. Интернет нужен только для синхронизации, а её можно выключить в настройках.</p>
+      </details>
+      <details>
+        <summary>Автозаполнение не появляется в Chrome. Что делать?</summary>
+        <p>С версии 135 Chrome заполняет пароли сам, пока ему не разрешат другой сервис. В MONOLITH откройте «Настройки» — там видно, включено ли это в Chrome, и одно касание ведёт на нужный экран.</p>
+      </details>
+      <details>
+        <summary>Почему APK, а не магазин приложений?</summary>
+        <p>Пока MONOLITH распространяется установочным файлом: вы ставите ровно ту сборку, код которой можно открыть и проверить.</p>
+      </details>
+      <details>
+        <summary>Сколько это стоит?</summary>
+        <p>Нисколько. Без рекламы, подписок и слежки. Код открыт под лицензией MIT.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-title">
+    <p class="overline">[ 08 ]</p>
+    <h2 id="final-title" style="margin-top:16px">Начните защищать<br>свои пароли сегодня</h2>
+    <div class="actions">
+      <a class="btn primary" href="#download">Скачать MONOLITH ↗</a>
+      <a class="btn ghost" href="https://github.com/Everelsu/MONOLITH">Смотреть код</a>
+    </div>
+    <pre id="ascii" aria-hidden="true"></pre>
+  </section>
+</main>
+
+<footer>
+  <div class="frame">
+    <div class="col">
+      <a class="brand" href="#top"><svg class="mark" width="22" height="22"><use href="#mark"/></svg><span class="wordmark">MONOLITH</span></a>
+      <p style="color:var(--text-3);font-size:14px">Менеджер паролей для Android.<br>Ключ только у вас.</p>
+    </div>
+    <div class="col"><p class="overline">Приложение</p><a href="#autofill">Автозаполнение</a><a href="#generator">Генератор</a><a href="#health">Проверка</a></div>
+    <div class="col"><p class="overline">Скачать</p><a href="https://github.com/Everelsu/MONOLITH/releases/latest/download/MONOLITH.apk">APK</a><a href="https://github.com/Everelsu/MONOLITH/archive/refs/heads/main.zip">Исходный код</a><a href="https://github.com/Everelsu/MONOLITH/blob/main/CHANGELOG.md">Изменения</a></div>
+    <div class="col"><p class="overline">Проект</p><a href="https://github.com/Everelsu/MONOLITH">GitHub</a><a href="#faq">Вопросы</a><a href="https://github.com/Everelsu/MONOLITH/blob/main/LICENSE">Лицензия MIT</a></div>
+    <div class="legal"><span>© 2026 MONOLITH · Everelsu</span><span>Без рекламы, аналитики и cookie</span></div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+
+  // Шифро-фон первого экрана: поле символов, гуще к правому краю, медленно мутирует.
+  const canvas = document.getElementById("cipher");
+  const ctx = canvas.getContext("2d");
+  const GLYPHS = "ABCDEF0123456789/\\|:;.#=+";
+  const CELL = 14;
+  let cols = 0, rows = 0, grid = [];
+  function resize() {
+    const r = canvas.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+    canvas.width = r.width * dpr; canvas.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cols = Math.ceil(r.width / CELL); rows = Math.ceil(r.height / CELL);
+    grid = Array.from({ length: cols * rows }, (_, i) => {
+      const x = (i % cols) / cols, y = Math.floor(i / cols) / rows;
+      // Плотность: диагональная полоса, как срез знака.
+      const d = Math.abs(y - (1.1 - x * 0.9));
+      const p = Math.max(0, 0.55 - d) * (0.4 + x);
+      return Math.random() < p ? GLYPHS[rand(GLYPHS.length)] : "";
+    });
+    draw();
+  }
+  function draw() {
+    const r = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, r.width, r.height);
+    ctx.font = "11px 'JetBrains Mono', monospace";
+    for (let i = 0; i < grid.length; i++) {
+      if (!grid[i]) continue;
+      const x = i % cols;
+      ctx.fillStyle = x / cols > 0.6 ? "#4a4a50" : "#232326";
+      ctx.fillText(grid[i], x * CELL, Math.floor(i / cols) * CELL + 11);
+    }
+  }
+  resize();
+  addEventListener("resize", resize);
+  // Мутирует, только пока первый экран виден: внизу страницы батарею не тратим.
+  let visible = true;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
+  if (!calm) setInterval(() => {
+    if (!visible || document.hidden) return;
+    for (let k = 0; k < 40; k++) {
+      const i = rand(grid.length);
+      if (grid[i]) grid[i] = GLYPHS[rand(GLYPHS.length)];
+    }
+    draw();
+  }, 120);
+
+  // Генератор: те же правила, что в приложении — без похожих символов.
+  const SETS = ["ABCDEFGHJKLMNPQRSTUVWXYZ", "abcdefghijkmnopqrstuvwxyz", "23456789", "!@#$%^&*-_=+?"];
+  const WORDS = "якорь,ветер,кобальт,лампа,север,гранит,полоса,сигнал,кварц,маяк,обсидиан,туман,монолит,пиксель,сфера,эхо".split(",");
+  let mode = "password";
+  const out = document.getElementById("gen-out"), len = document.getElementById("gen-len");
+  function generate() {
+    let value;
+    if (mode === "password") {
+      const all = SETS.join("");
+      const chars = SETS.map((s) => s[rand(s.length)]); // хотя бы по одному из каждого набора
+      while (chars.length < 20) chars.push(all[rand(all.length)]);
+      for (let i = chars.length - 1; i > 0; i--) { const j = rand(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+      value = chars.join(""); len.textContent = "20 символов";
+    } else if (mode === "phrase") {
+      value = Array.from({ length: 5 }, () => WORDS[rand(WORDS.length)]).join("-"); len.textContent = "5 слов";
+    } else {
+      value = Array.from({ length: 8 }, () => rand(10)).join(""); len.textContent = "8 цифр";
+    }
+    out.textContent = value;
+  }
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.mode;
+    document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    generate();
+  }));
+  document.getElementById("gen-again").addEventListener("click", generate);
+  generate();
+
+  // ASCII-плита внизу страницы: знак по тем же точкам, что ic_monolith_mark.xml,
+  // вокруг — рассеянный ореол из символов.
+  const art = document.getElementById("ascii");
+  const POLYS = [[[34, 20], [66, 20], [66, 46], [34, 58]], [[38, 63], [70, 51], [70, 88], [38, 88]]];
+  const RECTS = [[72, 44, 5], [79, 40, 4], [76, 50, 3], [85, 45, 3], [90, 39, 2], [29, 60, 4], [24, 63, 3]];
+  const inside = (x, y) =>
+    POLYS.some((poly) => poly.every(([ax, ay], i) => {
+      const [bx, by] = poly[(i + 1) % poly.length];
+      return (bx - ax) * (y - ay) - (by - ay) * (x - ax) >= 0;
+    })) || RECTS.some(([rx, ry, d]) => x >= rx && x < rx + d && y >= ry && y < ry + d);
+  const W = 120, H = 52, X0 = -4, X1 = 116, Y0 = 8, Y1 = 100;
+  const DENSE = "#%@&$", SPARSE = ".:-=+*";
+  let s = "";
+  for (let r = 0; r < H; r++) {
+    for (let c = 0; c < W; c++) {
+      const x = X0 + (c + 0.5) * (X1 - X0) / W, y = Y0 + (r + 0.5) * (Y1 - Y0) / H;
+      if (inside(x, y)) { s += DENSE[rand(DENSE.length)]; continue; }
+      const glow = Math.max(0, 1 - Math.hypot((x - 54) / 52, (y - 54) / 40));
+      s += Math.random() < glow * glow * 0.7 ? SPARSE[rand(SPARSE.length)] : " ";
+    }
+    s += "\n";
+  }
+  art.textContent = s;
+})();
+</script>
+</body>
+</html>
