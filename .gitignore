@@ -20,3 +20,4 @@ build/
 # Системное
 .DS_Store
 Thumbs.db
+/docs
