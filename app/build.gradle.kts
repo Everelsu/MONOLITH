@@ -36,8 +36,8 @@ android {
         // Android 8.0. Ниже нет ни переменных шрифтов, ни нормального Keystore.
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
